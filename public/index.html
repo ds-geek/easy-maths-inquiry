@@ -1,87 +1,131 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Easy Maths Inquiries (phone version)</title>
+<title>Easy Maths Admin</title>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1d4ed8">
 <style>
- body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111}
- header{background:#1d4ed8;color:#fff;padding:14px 16px;font-weight:600}
- nav{display:flex;background:#fff;position:sticky;top:0;box-shadow:0 1px 3px #0002}
- nav button{flex:1;background:none;color:#333;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0}
- nav button.on{border-color:#1d4ed8;color:#1d4ed8;font-weight:600}
- main{padding:12px;max-width:640px;margin:auto}
- .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
- input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccd;width:100%;box-sizing:border-box;margin:4px 0}
- button{background:#1d4ed8;color:#fff;border:0}
- .row{display:flex;gap:6px}.row>*{flex:1}
- .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb}
- .msg{white-space:pre-wrap;background:#eef2ff;padding:10px;border-radius:8px;margin:8px 0}
- .green{background:#16a34a}.grey{background:#6b7280}.white{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8}
+ :root{--b:#1d4ed8;--g:#16a34a;--r:#dc2626;--m:#6b7280}
+ *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111}
+ header{background:var(--b);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
+ header b{flex:1}
+ nav{display:flex;background:#fff;position:sticky;top:0;z-index:2;box-shadow:0 1px 3px #0002;overflow-x:auto}
+ nav button{flex:1;background:none;color:#333;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0;white-space:nowrap}
+ nav button.on{border-color:var(--b);color:var(--b);font-weight:600}
+ main{padding:12px;max-width:760px;margin:auto}
+ .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
+ input,select,textarea,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #ccd;width:100%;margin:3px 0}
+ textarea{min-height:70px} button{background:var(--b);color:#fff;border:0;cursor:pointer}
+ .row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
+ .tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#e5e7eb;margin-left:4px;white-space:nowrap}
+ .business{background:#dbeafe}.personal{background:#fde68a}.joined{background:#bbf7d0}.lost{background:#fecaca}
+ .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--r);margin-left:4px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+ .stat{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px #0001}.stat b{font-size:24px;display:block}
+ .bubble{max-width:85%;padding:8px 10px;border-radius:10px;margin:4px 0;white-space:pre-wrap}
+ .in{background:#fff;border:1px solid #e5e7eb}.out{background:#dcfce7;margin-left:auto}
+ .meta{font-size:11px;color:var(--m)} .click{cursor:pointer}
+ .toggle{display:flex;justify-content:space-between;align-items:center}.toggle button{width:auto;padding:6px 14px}
+ .green{background:var(--g)}.grey{background:var(--m)}.red{background:var(--r)}.white{background:#fff;color:var(--b);border:1px solid var(--b)}
  .hide{display:none}
 </style></head><body>
-<header>Easy Maths — Inquiries <small>(phone version)</small></header>
-<nav><button id="tDue" class="on" onclick="tab('due')">Due now</button><button id="tAll" onclick="tab('all')">Inquiries</button></nav>
-<main>
- <section id="due"></section>
- <section id="all" class="hide">
-  <form class="card" id="f">
-   <input name="child_name" placeholder="Child's name" required>
-   <div class="row"><input name="class" placeholder="Class" required><input name="phone" type="tel" placeholder="Parent phone" required></div>
-   <button>Add inquiry</button>
-  </form>
-  <div id="list"></div>
- </section>
-</main>
+<header><b>Easy Maths Admin</b><span id="botState" class="tag" style="color:#111"></span></header>
+<nav id="nav"></nav>
+<main id="view"></main>
 <script>
+const TABS = { dash: "Dashboard", chats: "Chats", outbox: "Outbox", add: "+ Lead", settings: "Settings", test: "Test" };
 const pin = () => localStorage.pin || (localStorage.pin = prompt("Admin PIN") || "");
-const call = (p, o = {}) => fetch(p, { ...o, headers: { "content-type": "application/json", "x-pin": pin() } })
-  .then(r => { if (r.status === 401) { delete localStorage.pin; alert("Wrong PIN"); } return r.json(); });
+const api = (p, o = {}) => fetch(p, { ...o, headers: { "content-type": "application/json", "x-pin": pin() } })
+  .then(async r => { if (r.status === 401) { delete localStorage.pin; alert("Wrong PIN"); location.reload(); } return r.json(); });
+const post = (p, b, m = "POST") => api(p, { method: m, body: JSON.stringify(b || {}) });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const KIND = { welcome: "Welcome", followup: "Follow-up", joining: "Joining confirmation" };
+const STAGES = ["new", "interested", "demo", "joined", "lost"];
+let S = {}, cur = "dash";
 
-function tab(t) {
-  due.classList.toggle("hide", t !== "due"); all.classList.toggle("hide", t !== "all");
-  tDue.classList.toggle("on", t === "due"); tAll.classList.toggle("on", t === "all");
-  t === "due" ? loadQueue() : loadList();
-}
+function go(t) { cur = t; nav.innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === t ? "on" : ""}" onclick="go('${k}')">${v}</button>`).join(""); V[t](); }
 
-let Q = [];
-async function loadQueue() {
-  const q = await call("/api/queue"); Q = Array.isArray(q) ? q : [];
-  tDue.textContent = `Due now (${Q.length})`;
-  if (navigator.setAppBadge) Q.length ? navigator.setAppBadge(Q.length) : navigator.clearAppBadge();
-  if (!Q.length) return due.innerHTML = `<div class="card">All caught up ✓</div>`;
-  const m = Q[0];
-  due.innerHTML = `<div class="card">
-    <div><b>${esc(m.child_name)}</b> · Class ${esc(m.class)} · ${esc(m.phone)} <span class="tag">${KIND[m.kind]}</span></div>
-    <div class="msg">${esc(m.body)}</div>
-    <div class="row"><button class="white" onclick="copyMsg()">Copy</button><button class="green" onclick="openWA()">Open WhatsApp</button></div>
-    <div class="row"><button onclick="mark('done')">Sent ✓ Next</button><button class="grey" onclick="mark('skip')">Skip</button></div>
-    <small>${Q.length - 1} more after this</small></div>`;
-}
-async function copyMsg() { await navigator.clipboard.writeText(Q[0].body); alert("Copied — paste it in WhatsApp/SMS"); }
-function openWA() { window.open(Q[0].wa_link, "_blank"); }
-async function mark(a) { await call(`/api/messages/${Q[0].id}/${a}`, { method: "POST" }); loadQueue(); }
-
-async function loadList() {
-  const rows = await call("/api/inquiries");
-  list.innerHTML = (Array.isArray(rows) ? rows : []).map(r => `
-   <div class="card"><b>${esc(r.child_name)}</b> · Class ${esc(r.class)} · ${esc(r.phone)} <span class="tag">${esc(r.status)}</span>
-    ${r.joining_date ? `<div>Joining: ${esc(r.joining_date)}</div>` : `<div><small>Follow-ups sent: ${r.followups_sent}</small></div>`}
-    <div class="row">
-     <button onclick="followup(${r.id})">Follow up now</button>
-     <button class="green" onclick="joined(${r.id})">Joined</button>
-     <button class="grey" onclick="upd(${r.id},{status:'not_interested'})">No</button>
-    </div></div>`).join("");
-}
-async function upd(id, b) { await call(`/api/inquiries/${id}`, { method: "PATCH", body: JSON.stringify(b) }); tab("due"); }
-async function followup(id) { await call(`/api/inquiries/${id}/followup`, { method: "POST" }); tab("due"); }
-function joined(id) { const d = prompt("Joining date (e.g. 5 Jan 2027)"); if (d) upd(id, { status: "joined", joining_date: d }); }
-f.onsubmit = async e => {
-  e.preventDefault();
-  const r = await call("/api/inquiries", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(f))) });
-  if (r.error) return alert(r.error);
-  f.reset(); tab("due");
+const V = {
+  async dash() {
+    S = await api("/api/stats"); const st = S.settings;
+    botState.textContent = st.bot_enabled === "1" ? "Bot ON" : "Bot PAUSED";
+    const n = s => (S.stages.find(x => x.stage === s) || {}).n || 0;
+    view.innerHTML = `
+     <div class="card toggle"><span><b>Auto-reply bot</b><br><small>Replies to business chats</small></span>
+      <button class="${st.bot_enabled === "1" ? "red" : "green"}" onclick="setS('bot_enabled','${st.bot_enabled === "1" ? 0 : 1}')">${st.bot_enabled === "1" ? "Pause all" : "Enable"}</button></div>
+     <div class="card toggle"><span><b>Auto follow-ups</b><br><small>Every ${st.followup_days} days, max ${st.max_followups}</small></span>
+      <button class="${st.auto_followups === "1" ? "red" : "green"}" onclick="setS('auto_followups','${st.auto_followups === "1" ? 0 : 1}')">${st.auto_followups === "1" ? "Pause" : "Enable"}</button></div>
+     <div class="grid">
+      <div class="stat click" onclick="go('chats');filt('attention')"><b>${S.attention}</b>Need you</div>
+      <div class="stat click" onclick="go('outbox')"><b>${S.outbox}</b>In outbox</div>
+      <div class="stat"><b>${S.today.inbound || 0}/${S.today.outbound || 0}</b>Msgs today in/out</div>
+      <div class="stat"><b>₹${(S.revenue || 0).toLocaleString("en-IN")}</b>Fees (joined)</div>
+     </div>
+     <h4>Sales pipeline</h4><div class="grid">${STAGES.map(s => `<div class="stat"><b>${n(s)}</b>${s}</div>`).join("")}</div>
+     <p class="meta">Channel: <b>${S.channel}</b> · Joined in last 30 days: ${S.joined_30d}</p>`;
+  },
+  async chats(f = localStorage.filter || "all") {
+    const rows = await api("/api/contacts?filter=" + f);
+    view.innerHTML = `<select onchange="filt(this.value)">${["all", "business", "personal", "attention", "joined"].map(x => `<option ${x === f ? "selected" : ""}>${x}</option>`).join("")}</select>` +
+      rows.map(c => `<div class="card click" onclick="openChat(${c.id})">
+        <b>${esc(c.name || c.phone)}</b>${c.needs_attention ? '<span class="dot"></span>' : ""}
+        <span class="tag ${c.kind}">${c.kind}</span>${c.kind === "business" ? `<span class="tag ${c.stage}">${c.stage}</span>` : ""}${c.bot_paused ? '<span class="tag">paused</span>' : ""}
+        <div class="meta">${esc(c.child_name ? `${c.child_name}, Class ${c.class || "?"} · ` : "")}${esc((c.last_msg || "").slice(0, 70))}</div></div>`).join("");
+  },
+  async outbox() {
+    const q = await api("/api/outbox");
+    view.innerHTML = (q.length ? "" : `<div class="card">Nothing to send ✓</div>`) + q.map(m => `<div class="card">
+      <b>${esc(m.name || m.phone)}</b> <span class="tag">${m.author}</span>${m.status === "failed" ? '<span class="tag lost">failed</span>' : ""}
+      <div class="bubble out">${esc(m.body)}</div>
+      <div class="row"><button class="white" onclick='copy(${JSON.stringify(m.body)})'>Copy</button>
+       <a style="flex:1" href="${esc(m.wa_link)}" target="_blank"><button class="green">Open WhatsApp</button></a></div>
+      <div class="row"><button onclick="ob(${m.id},'sent')">Sent ✓</button><button class="grey" onclick="ob(${m.id},'discard')">Discard</button></div></div>`).join("");
+  },
+  add() {
+    view.innerHTML = `<form class="card" id="f"><b>New lead (walk-in / call)</b>
+      <input name="name" placeholder="Parent name"><input name="phone" type="tel" placeholder="Parent phone" required>
+      <div class="row"><input name="child_name" placeholder="Child's name"><input name="class" placeholder="Class"></div>
+      <textarea name="welcome">Namaste! Thank you for your inquiry at Easy Maths. Reply here anytime for fees, timings or a free demo class.</textarea>
+      <button>Add lead + queue welcome</button></form>`;
+    f.onsubmit = async e => { e.preventDefault(); const r = await post("/api/contacts", Object.fromEntries(new FormData(f))); if (r.error) return alert(r.error); openChat(r.id); };
+  },
+  async settings() {
+    S = await api("/api/stats"); const st = S.settings;
+    view.innerHTML = `<div class="card"><b>What the bot knows</b> <small>(fees, batches, rules)</small>
+      <textarea id="kb" style="min-height:220px">${esc(st.knowledge)}</textarea>
+      <div class="row"><label>Follow-up every (days)<input id="fd" type="number" value="${st.followup_days}"></label>
+       <label>Max follow-ups<input id="mf" type="number" value="${st.max_followups}"></label></div>
+      <button onclick="saveSettings()">Save</button></div>`;
+  },
+  test() {
+    view.innerHTML = `<form class="card" id="f"><b>Simulate an incoming WhatsApp message</b>
+      <div class="row"><input name="name" placeholder="Sender name"><input name="phone" placeholder="Phone" required></div>
+      <textarea name="text" placeholder="Message" required></textarea><button>Receive</button><pre id="out" class="meta"></pre></form>`;
+    f.onsubmit = async e => { e.preventDefault(); out.textContent = "…"; out.textContent = JSON.stringify(await post("/api/simulate", Object.fromEntries(new FormData(f))), null, 2); };
+  },
 };
-loadQueue();
+
+async function openChat(id) {
+  const { contact: c, messages, events } = await api("/api/contacts/" + id);
+  view.innerHTML = `<button class="white" onclick="go('chats')">← Chats</button>
+   <div class="card"><b>${esc(c.name || "")}</b> ${esc(c.phone)} <span class="tag ${c.kind}">${c.kind}</span>
+    ${c.summary ? `<div class="meta">${esc(c.summary)}</div>` : ""}
+    <div class="row"><select onchange="upd(${id},{kind:this.value})">${["unknown", "business", "personal"].map(k => `<option ${k === c.kind ? "selected" : ""}>${k}</option>`).join("")}</select>
+     <select onchange="upd(${id},{stage:this.value})">${STAGES.map(s => `<option ${s === c.stage ? "selected" : ""}>${s}</option>`).join("")}</select></div>
+    <div class="row"><input id="cn" placeholder="Child" value="${esc(c.child_name)}"><input id="cl" placeholder="Class" value="${esc(c.class)}"></div>
+    <div class="row"><input id="jd" placeholder="Joining date" value="${esc(c.joining_date)}"><input id="fee" type="number" placeholder="Fee ₹" value="${c.fee_amount ?? ""}"></div>
+    <button class="white" onclick="upd(${id},{child_name:cn.value,class:cl.value,joining_date:jd.value,fee_amount:fee.value?+fee.value:null})">Save details</button>
+    <button class="${c.bot_paused ? "green" : "grey"}" onclick="upd(${id},{bot_paused:${c.bot_paused ? 0 : 1}})">${c.bot_paused ? "▶ Resume bot for this chat" : "⏸ Take over (pause bot)"}</button></div>
+   <div class="card">${messages.map(m => `<div class="bubble ${m.direction}">${esc(m.body)}<div class="meta">${m.author} · ${m.created_at.slice(5, 16)}${m.direction === "out" ? " · " + m.status : ""}</div></div>`).join("") || "No messages"}
+    <textarea id="txt" placeholder="Type your reply…"></textarea>
+    <div class="row"><button onclick="sendMsg(${id})">Send as me</button><button class="white" onclick="agentNow(${id})">Let bot reply</button></div></div>
+   <div class="card"><b>Activity log</b>${events.map(e => `<div class="meta">${e.created_at.slice(5, 16)} · <b>${e.type}</b> ${esc(e.data || "")}</div>`).join("") || '<div class="meta">—</div>'}</div>`;
+}
+async function upd(id, b) { await post("/api/contacts/" + id, b, "PATCH"); openChat(id); }
+async function sendMsg(id) { if (!txt.value.trim()) return; await post(`/api/contacts/${id}/send`, { text: txt.value }); openChat(id); }
+async function agentNow(id) { const r = await post(`/api/contacts/${id}/agent`); if (r.error) alert(r.error); openChat(id); }
+async function setS(k, v) { await post("/api/settings", { [k]: v }, "PUT"); V.dash(); }
+async function saveSettings() { await post("/api/settings", { knowledge: kb.value, followup_days: fd.value, max_followups: mf.value }, "PUT"); alert("Saved"); }
+async function ob(id, a) { await post(`/api/outbox/${id}/${a}`); V.outbox(); }
+function filt(f) { localStorage.filter = f; V.chats(f); }
+async function copy(t) { await navigator.clipboard.writeText(t); alert("Copied"); }
+go("dash");
 </script></body></html>

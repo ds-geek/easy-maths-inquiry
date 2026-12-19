@@ -10,13 +10,14 @@ binding = "DB"
 database_name = "easy-maths-inquiry"
 database_id = "REPLACE_AFTER_wrangler_d1_create"
 
-# Daily reminder at 10:30 IST (05:00 UTC)
+# Follow-ups checked hourly (only sends when due)
 [triggers]
-crons = ["0 5 * * *"]
+crons = ["0 * * * *"]
 
 [vars]
 CLASS_NAME = "Easy Maths"
-FOLLOWUP_DAYS = "2"
-MAX_FOLLOWUPS = "3"
-# Secrets (`wrangler secret put`): ADMIN_PIN, NTFY_TOPIC (optional, a long random name)
-# Optional var: APP_URL = "https://easy-maths-inquiry.<you>.workers.dev"
+CHANNEL = "manual"            # manual (Outbox, copy/open WhatsApp) | whatsapp (Meta Cloud API)
+CLASSIFY_MODELS = "qwen/qwen3.7-flash,google/gemini-2.5-flash-lite"
+AGENT_MODELS = "deepseek/deepseek-v4-flash,google/gemini-2.5-flash-lite"
+# Secrets (`wrangler secret put`): ADMIN_PIN, OPENROUTER_KEY
+# WhatsApp (later): WA_TOKEN, WA_PHONE_ID, WA_VERIFY_TOKEN, WA_APP_SECRET
