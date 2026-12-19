@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Easy Maths Inquiries (phone version)</title>
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1d4ed8">
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111}
+ header{background:#1d4ed8;color:#fff;padding:14px 16px;font-weight:600}
+ main{padding:12px;max-width:640px;margin:auto}
+ .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+ input,select,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccd;width:100%;box-sizing:border-box;margin:4px 0}
+ button{background:#1d4ed8;color:#fff;border:0}
+ .row{display:flex;gap:6px}.row>*{flex:1}
+ .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb}
+ a.wa{display:block;text-align:center;background:#16a34a;color:#fff;padding:10px;border-radius:8px;text-decoration:none;margin-top:6px}
+</style></head><body>
+<header>Easy Maths — Inquiries <small>(phone version)</small></header>
+<main>
+ <form class="card" id="f">
+  <input name="child_name" placeholder="Child's name" required>
+  <div class="row"><input name="class" placeholder="Class" required><input name="phone" type="tel" placeholder="Parent phone" required></div>
+  <button>Add inquiry &amp; message parent</button>
+ </form>
+ <div id="list"></div>
+</main>
+<script>
+const pin = () => localStorage.pin || (localStorage.pin = prompt("Admin PIN") || "");
+const call = (p, o = {}) => fetch(p, { ...o, headers: { "content-type": "application/json", "x-pin": pin() } })
+  .then(r => { if (r.status === 401) { delete localStorage.pin; alert("Wrong PIN"); } return r.json(); });
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+async function load() {
+  const rows = await call("/api/inquiries");
+  list.innerHTML = (Array.isArray(rows) ? rows : []).map(r => `
+   <div class="card"><b>${esc(r.child_name)}</b> · Class ${esc(r.class)} · ${esc(r.phone)} <span class="tag">${esc(r.status)}</span>
+    ${r.joining_date ? `<div>Joining: ${esc(r.joining_date)}</div>` : ""}
+    <div class="row">
+     <button onclick="followup(${r.id})">Follow up</button>
+     <button onclick="joined(${r.id})">Joined</button>
+     <button onclick="upd(${r.id},{status:'not_interested'})" style="background:#6b7280">No</button>
+    </div>
+    ${r.wa_link ? `<a class="wa" href="${esc(r.wa_link)}" target="_blank">Send on WhatsApp</a>` : ""}
+   </div>`).join("");
+}
+const open = m => m && !m.sent && window.open(m.wa_link, "_blank");
+async function upd(id, b) { const r = await call(`/api/inquiries/${id}`, { method: "PATCH", body: JSON.stringify(b) }); open(r.message); load(); }
+async function followup(id) { const r = await call(`/api/inquiries/${id}`, { method: "POST" }); open(r.message); load(); }
+function joined(id) { const d = prompt("Joining date (e.g. 5 Jan 2027)"); if (d) upd(id, { status: "joined", joining_date: d }); }
+f.onsubmit = async e => {
+  e.preventDefault();
+  const r = await call("/api/inquiries", { method: "POST", body: JSON.stringify(Object.fromEntries(new FormData(f))) });
+  if (r.error) return alert(r.error);
+  f.reset(); open(r.message); load();
+};
+load();
+</script></body></html>

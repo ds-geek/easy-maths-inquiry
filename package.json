@@ -1,0 +1,7 @@
+{ "name": "easy-maths-inquiry", "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "db:init": "wrangler d1 execute easy-maths-inquiry --remote --file=schema.sql",
+    "db:init:local": "wrangler d1 execute easy-maths-inquiry --local --file=schema.sql",
+    "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4" } }
