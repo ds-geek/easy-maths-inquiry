@@ -4,20 +4,21 @@ compatibility_date = "2026-12-01"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
 
 [[d1_databases]]
 binding = "DB"
 database_name = "easy-maths-inquiry"
 database_id = "REPLACE_AFTER_wrangler_d1_create"
 
-# Follow-ups checked hourly (only sends when due)
+# Follow-ups checked hourly 10:00–19:00 IST only (04:30–13:30 UTC), never at night
 [triggers]
-crons = ["0 * * * *"]
+crons = ["30 4-13 * * *"]
 
 [vars]
 CLASS_NAME = "Easy Maths"
-CHANNEL = "manual"            # manual (Outbox, copy/open WhatsApp) | whatsapp (Meta Cloud API)
+CHANNEL = "auto"              # auto = WhatsApp API once WA_TOKEN+WA_PHONE_ID are set, else manual Outbox
 CLASSIFY_MODELS = "qwen/qwen3.7-flash,google/gemini-2.5-flash-lite"
 AGENT_MODELS = "deepseek/deepseek-v4-flash,google/gemini-2.5-flash-lite"
 # Secrets (`wrangler secret put`): ADMIN_PIN, OPENROUTER_KEY
-# WhatsApp (later): WA_TOKEN, WA_PHONE_ID, WA_VERIFY_TOKEN, WA_APP_SECRET
+# WhatsApp (later): WA_TOKEN, WA_PHONE_ID, WA_VERIFY_TOKEN, WA_APP_SECRET, WA_FOLLOWUP_TEMPLATE (+ WA_TEMPLATE_LANG, default "en")

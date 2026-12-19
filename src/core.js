@@ -28,8 +28,10 @@ async function inbound(env, { phone, name, text, wa_id }) {
   await env.DB.prepare("INSERT INTO messages (contact_id, direction, author, body, status, wa_id) VALUES (?,'in','parent',?,'received',?)")
     .bind(c.id, text, wa_id ?? null).run();
   // A reply from the parent resets the follow-up clock.
+  const s = await settings(env);
   await env.DB.prepare("UPDATE contacts SET last_in_at=datetime('now'), next_followup_at=? WHERE id=?")
-    .bind(addDays(2), c.id).run();
+    .bind(addDays(+s.followup_days || 2), c.id).run();
+  c.last_in_at = new Date().toISOString().slice(0, 19).replace("T", " ");
 
   if (c.kind === "unknown") {
     const r = await classify(env, text, c.name);
@@ -42,7 +44,6 @@ async function inbound(env, { phone, name, text, wa_id }) {
     return { kind: "personal", replied: false };
   }
 
-  const s = await settings(env);
   if (s.bot_enabled !== "1" || c.bot_paused) {
     await env.DB.prepare("UPDATE contacts SET needs_attention=1 WHERE id=?").bind(c.id).run();
     return { kind: "business", replied: false, reason: s.bot_enabled !== "1" ? "bot disabled" : "chat paused" };
@@ -71,9 +72,9 @@ export async function respond(env, c, s) {
   return { replied: !!sent, reply: a.reply, handoff: !!a.handoff, updates: upd };
 }
 
-const FOLLOWUP = (c, cls) =>
-  `Hello${c.name ? " " + c.name : ""}! Following up from ${cls}${c.child_name ? ` about ${c.child_name}'s admission` : ""}. ` +
-  `Would you like to book a free demo class or confirm a joining date? Happy to answer any questions.`;
+const FOLLOWUP = (c, text) => text
+  .replaceAll("{name}", c.name ? " " + c.name : "")
+  .replaceAll("{child}", c.child_name ? ` about ${c.child_name}'s admission` : "");
 
 // Cron: follow up business leads that went quiet.
 export async function runFollowups(env) {
@@ -83,7 +84,7 @@ export async function runFollowups(env) {
     `SELECT * FROM contacts WHERE kind='business' AND stage IN ('new','interested','demo') AND bot_paused=0
      AND next_followup_at <= datetime('now') AND followups_sent < ?`).bind(+s.max_followups).all();
   for (const c of results) {
-    await deliver(env, c, FOLLOWUP(c, env.CLASS_NAME), "auto");
+    await deliver(env, c, FOLLOWUP(c, s.followup_text), "auto");
     await env.DB.prepare("UPDATE contacts SET followups_sent=followups_sent+1, next_followup_at=? WHERE id=?")
       .bind(addDays(+s.followup_days), c.id).run();
     await logEvent(env, c.id, "followup", { n: c.followups_sent + 1 });

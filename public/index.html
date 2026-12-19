@@ -39,7 +39,7 @@ const api = (p, o = {}) => fetch(p, { ...o, headers: { "content-type": "applicat
 const post = (p, b, m = "POST") => api(p, { method: m, body: JSON.stringify(b || {}) });
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const STAGES = ["new", "interested", "demo", "joined", "lost"];
-let S = {}, cur = "dash";
+let S = {}, OB = [], cur = "dash";
 
 function go(t) { cur = t; nav.innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === t ? "on" : ""}" onclick="go('${k}')">${v}</button>`).join(""); V[t](); }
 
@@ -54,7 +54,7 @@ const V = {
      <div class="card toggle"><span><b>Auto follow-ups</b><br><small>Every ${st.followup_days} days, max ${st.max_followups}</small></span>
       <button class="${st.auto_followups === "1" ? "red" : "green"}" onclick="setS('auto_followups','${st.auto_followups === "1" ? 0 : 1}')">${st.auto_followups === "1" ? "Pause" : "Enable"}</button></div>
      <div class="grid">
-      <div class="stat click" onclick="go('chats');filt('attention')"><b>${S.attention}</b>Need you</div>
+      <div class="stat click" onclick="localStorage.filter='attention';go('chats')"><b>${S.attention}</b>Need you</div>
       <div class="stat click" onclick="go('outbox')"><b>${S.outbox}</b>In outbox</div>
       <div class="stat"><b>${S.today.inbound || 0}/${S.today.outbound || 0}</b>Msgs today in/out</div>
       <div class="stat"><b>₹${(S.revenue || 0).toLocaleString("en-IN")}</b>Fees (joined)</div>
@@ -71,11 +71,11 @@ const V = {
         <div class="meta">${esc(c.child_name ? `${c.child_name}, Class ${c.class || "?"} · ` : "")}${esc((c.last_msg || "").slice(0, 70))}</div></div>`).join("");
   },
   async outbox() {
-    const q = await api("/api/outbox");
-    view.innerHTML = (q.length ? "" : `<div class="card">Nothing to send ✓</div>`) + q.map(m => `<div class="card">
+    const q = OB = await api("/api/outbox");
+    view.innerHTML = (q.length ? "" : `<div class="card">Nothing to send ✓</div>`) + q.map((m, i) => `<div class="card">
       <b>${esc(m.name || m.phone)}</b> <span class="tag">${m.author}</span>${m.status === "failed" ? '<span class="tag lost">failed</span>' : ""}
       <div class="bubble out">${esc(m.body)}</div>
-      <div class="row"><button class="white" onclick='copy(${JSON.stringify(m.body)})'>Copy</button>
+      <div class="row"><button class="white" onclick="copy(OB[${i}].body)">Copy</button>
        <a style="flex:1" href="${esc(m.wa_link)}" target="_blank"><button class="green">Open WhatsApp</button></a></div>
       <div class="row"><button onclick="ob(${m.id},'sent')">Sent ✓</button><button class="grey" onclick="ob(${m.id},'discard')">Discard</button></div></div>`).join("");
   },
@@ -83,7 +83,7 @@ const V = {
     view.innerHTML = `<form class="card" id="f"><b>New lead (walk-in / call)</b>
       <input name="name" placeholder="Parent name"><input name="phone" type="tel" placeholder="Parent phone" required>
       <div class="row"><input name="child_name" placeholder="Child's name"><input name="class" placeholder="Class"></div>
-      <textarea name="welcome">Namaste! Thank you for your inquiry at Easy Maths. Reply here anytime for fees, timings or a free demo class.</textarea>
+      <textarea name="welcome">Namaste! Thank you for your inquiry at Easy Maths. Reply here anytime for fees, timings or any questions.</textarea>
       <button>Add lead + queue welcome</button></form>`;
     f.onsubmit = async e => { e.preventDefault(); const r = await post("/api/contacts", Object.fromEntries(new FormData(f))); if (r.error) return alert(r.error); openChat(r.id); };
   },
@@ -91,6 +91,8 @@ const V = {
     S = await api("/api/stats"); const st = S.settings;
     view.innerHTML = `<div class="card"><b>What the bot knows</b> <small>(fees, batches, rules)</small>
       <textarea id="kb" style="min-height:220px">${esc(st.knowledge)}</textarea>
+      <b>Follow-up message</b> <small>({name} = parent, {child} = "about Aarav's admission")</small>
+      <textarea id="ft">${esc(st.followup_text)}</textarea>
       <div class="row"><label>Follow-up every (days)<input id="fd" type="number" value="${st.followup_days}"></label>
        <label>Max follow-ups<input id="mf" type="number" value="${st.max_followups}"></label></div>
       <button onclick="saveSettings()">Save</button></div>`;
@@ -122,8 +124,8 @@ async function openChat(id) {
 async function upd(id, b) { await post("/api/contacts/" + id, b, "PATCH"); openChat(id); }
 async function sendMsg(id) { if (!txt.value.trim()) return; await post(`/api/contacts/${id}/send`, { text: txt.value }); openChat(id); }
 async function agentNow(id) { const r = await post(`/api/contacts/${id}/agent`); if (r.error) alert(r.error); openChat(id); }
-async function setS(k, v) { await post("/api/settings", { [k]: v }, "PUT"); V.dash(); }
-async function saveSettings() { await post("/api/settings", { knowledge: kb.value, followup_days: fd.value, max_followups: mf.value }, "PUT"); alert("Saved"); }
+async function setS(k, v) { const r = await post("/api/settings", { [k]: v }, "PUT"); if (r.error) alert(r.error); V.dash(); }
+async function saveSettings() { const r = await post("/api/settings", { knowledge: kb.value, followup_text: ft.value, followup_days: fd.value, max_followups: mf.value }, "PUT"); alert(r.error || "Saved"); }
 async function ob(id, a) { await post(`/api/outbox/${id}/${a}`); V.outbox(); }
 function filt(f) { localStorage.filter = f; V.chats(f); }
 async function copy(t) { await navigator.clipboard.writeText(t); alert("Copied"); }

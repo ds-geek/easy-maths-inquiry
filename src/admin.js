@@ -1,7 +1,7 @@
 // Admin API: monitor, pause/enable, take over chats, track sales.
 import { json, settings, logEvent, waLink, addDays } from "./util.js";
 import { handleInbound, upsertContact, respond } from "./core.js";
-import { deliver } from "./channel.js";
+import { deliver, channelOf } from "./channel.js";
 
 const EDITABLE = ["name", "kind", "stage", "child_name", "class", "joining_date", "fee_amount", "bot_paused", "needs_attention"];
 
@@ -14,7 +14,7 @@ export async function adminApi(req, env, path) {
     const q = (sql) => env.DB.prepare(sql).first();
     const stages = (await env.DB.prepare("SELECT stage, COUNT(*) n FROM contacts WHERE kind='business' GROUP BY stage").all()).results;
     return json({
-      settings: await settings(env), channel: env.CHANNEL || "manual", stages,
+      settings: await settings(env), channel: channelOf(env), stages,
       kinds: (await env.DB.prepare("SELECT kind, COUNT(*) n FROM contacts GROUP BY kind").all()).results,
       attention: (await q("SELECT COUNT(*) n FROM contacts WHERE needs_attention=1")).n,
       outbox: (await q("SELECT COUNT(*) n FROM messages WHERE status='queued'")).n,
@@ -24,10 +24,13 @@ export async function adminApi(req, env, path) {
     });
   }
   if (path === "/api/settings" && M === "PUT") {
+    const kb = body.knowledge ?? (await settings(env)).knowledge;
+    if (String(body.bot_enabled) === "1" && kb.includes("[FILL IN"))
+      return json({ error: "Fill in the [FILL IN] parts in Settings first, so the bot doesn't guess fees or timings." }, 400);
     for (const [k, v] of Object.entries(body))
-      if (["bot_enabled", "auto_followups", "followup_days", "max_followups", "knowledge"].includes(k)) {
+      if (["bot_enabled", "auto_followups", "followup_days", "max_followups", "knowledge", "followup_text"].includes(k)) {
         await env.DB.prepare("INSERT INTO settings VALUES (?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(k, String(v)).run();
-        if (k !== "knowledge") await logEvent(env, null, "setting", { [k]: v });
+        if (!["knowledge", "followup_text"].includes(k)) await logEvent(env, null, "setting", { [k]: v });
       }
     return json(await settings(env));
   }

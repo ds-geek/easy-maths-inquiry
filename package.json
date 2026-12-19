@@ -1,4 +1,4 @@
-{ "name": "easy-maths-inquiry", "private": true,
+{ "name": "easy-maths-inquiry", "private": true, "type": "module",
   "scripts": {
     "dev": "wrangler dev",
     "db:init": "wrangler d1 execute easy-maths-inquiry --remote --file=schema.sql",

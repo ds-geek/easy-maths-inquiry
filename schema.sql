@@ -36,11 +36,15 @@ CREATE TABLE IF NOT EXISTS events (
 );
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 INSERT OR IGNORE INTO settings VALUES
-  ('bot_enabled','1'),
+  ('bot_enabled','0'),                     -- stays OFF until you fill in real facts in Settings
   ('auto_followups','1'),
   ('followup_days','2'),
   ('max_followups','3'),
+  ('followup_text', 'Hello{name}! Following up from Easy Maths{child}. Have you decided about joining? Happy to answer any questions or share the joining details.'),
   ('knowledge', 'Easy Maths — maths coaching.
-Classes: 5 to 10 (all boards). Batches: Mon/Wed/Fri 4–5:30 pm and Tue/Thu/Sat 5–6:30 pm.
-Fees: ₹2,000/month (Class 5–8), ₹2,500/month (Class 9–10). Free demo class available.
-Location/timing questions or anything unknown: say the teacher will confirm shortly.');
+Classes taught: [FILL IN, e.g. Class 5 to 10, CBSE/ICSE]
+Batch days and timings: [FILL IN]
+Monthly fees per class: [FILL IN]
+Demo class: [FILL IN — free? which day?]
+Address / area: [FILL IN]
+Anything not listed here: say the teacher will confirm shortly.');
