@@ -15,6 +15,6 @@ CREATE TABLE IF NOT EXISTS messages (
   inquiry_id INTEGER NOT NULL REFERENCES inquiries(id),
   kind TEXT NOT NULL,                      -- welcome | followup | joining
   body TEXT NOT NULL,
-  sent INTEGER NOT NULL DEFAULT 0,         -- 1 = sent by API, 0 = waiting for one-tap send
+  sent INTEGER NOT NULL DEFAULT 0,         -- 0 = waiting in "Due now", 1 = you sent it
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );

@@ -10,7 +10,7 @@ binding = "DB"
 database_name = "easy-maths-inquiry"
 database_id = "REPLACE_AFTER_wrangler_d1_create"
 
-# Follow-up check every day at 10:30 IST (05:00 UTC)
+# Daily reminder at 10:30 IST (05:00 UTC)
 [triggers]
 crons = ["0 5 * * *"]
 
@@ -18,4 +18,5 @@ crons = ["0 5 * * *"]
 CLASS_NAME = "Easy Maths"
 FOLLOWUP_DAYS = "2"
 MAX_FOLLOWUPS = "3"
-# Secrets (set with `wrangler secret put`): ADMIN_PIN, WA_TOKEN, WA_PHONE_ID
+# Secrets (`wrangler secret put`): ADMIN_PIN, NTFY_TOPIC (optional, a long random name)
+# Optional var: APP_URL = "https://easy-maths-inquiry.<you>.workers.dev"
