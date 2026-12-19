@@ -3,6 +3,8 @@ import { adminApi } from "./admin.js";
 import { handleInbound, runFollowups } from "./core.js";
 import { parseWhatsAppWebhook } from "./channel.js";
 import { json } from "./util.js";
+import page from "../public/index.html";
+import manifest from "../public/manifest.json";
 
 export default {
   async fetch(req, env, ctx) {
@@ -18,7 +20,10 @@ export default {
       try { return await adminApi(req, env, pathname); }
       catch (e) { return json({ error: String(e.message || e) }, 500); }
     }
-    return env.ASSETS.fetch(req);
+    if (pathname === "/" || pathname === "/index.html")
+      return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+    if (pathname === "/manifest.json") return json(manifest);
+    return new Response("not found", { status: 404 });
   },
   async scheduled(_e, env, ctx) { ctx.waitUntil(runFollowups(env)); },
 };

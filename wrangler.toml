@@ -2,14 +2,12 @@ name = "easy-maths-inquiry"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
-[assets]
-directory = "./public"
-binding = "ASSETS"
+# Admin UI (public/index.html, manifest.json) is bundled into the Worker
 
 [[d1_databases]]
 binding = "DB"
 database_name = "easy-maths-inquiry"
-database_id = "REPLACE_AFTER_wrangler_d1_create"
+database_id = "26bb50b0-aa67-4e40-ba14-90b85a1e54af"
 
 # Follow-ups checked hourly 10:00–19:00 IST only (04:30–13:30 UTC), never at night
 [triggers]

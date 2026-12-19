@@ -38,4 +38,4 @@ Connect WhatsApp: in Meta's app dashboard set the webhook URL to `https://<worke
 Local dev: `.dev.vars` with `ADMIN_PIN`, `OPENROUTER_KEY` → `npm run db:init:local && npm run dev`.
 
 ## Code
-`src/index.js` router · `src/core.js` inbound → classify → agent, follow-ups · `src/llm.js` OpenRouter prompts · `src/channel.js` send + WhatsApp webhook · `src/admin.js` admin API · `public/index.html` admin UI · `schema.sql`
+`src/index.js` router (also serves the bundled admin page) · `src/core.js` inbound → classify → agent, follow-ups · `src/llm.js` OpenRouter prompts · `src/channel.js` send + WhatsApp webhook · `src/admin.js` admin API · `public/index.html` admin UI · `schema.sql`
