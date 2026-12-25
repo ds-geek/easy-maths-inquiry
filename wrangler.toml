@@ -1,8 +1,15 @@
 name = "easy-maths-inquiry"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+preview_urls = false # old versions must not stay reachable on their own addresses
 
-# Admin UI (public/index.html, manifest.json) is bundled into the Worker
+# Errors only, no record of visitors
+[observability]
+enabled = true
+[observability.logs]
+invocation_logs = false
+
+# Pages in public/ are bundled into the Worker
 
 [[d1_databases]]
 binding = "DB"
@@ -15,7 +22,7 @@ crons = ["30 4-13 * * *"]
 
 [vars]
 CLASS_NAME = "Easy Maths"
-CHANNEL = "auto"              # auto = WhatsApp API once WA_TOKEN+WA_PHONE_ID are set, else manual Outbox
+CHANNEL = "auto"              # auto = WhatsApp API once connected and Automatic sending is on, else manual Outbox
 CLASSIFY_MODELS = "qwen/qwen3.7-flash,google/gemini-2.5-flash-lite"
 AGENT_MODELS = "deepseek/deepseek-v4-flash,google/gemini-2.5-flash-lite"
 # Secrets (`wrangler secret put`): ADMIN_PIN, OPENROUTER_KEY

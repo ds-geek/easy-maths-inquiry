@@ -1,5 +1,7 @@
 # Easy Maths — WhatsApp Assistant + Admin
 
+**Picking this up? Read [PROGRESS.md](PROGRESS.md) first:** what is live, what is waiting and what comes next.
+
 Parents message on WhatsApp → each new number is **classified** (business / personal) → for business chats an **AI agent** answers from your fee/batch info, collects the child's name and class, offers a demo and pushes for a joining date → every chat is logged as a **sales lead**.
 
 Free stack: Cloudflare Worker + D1 + cron, with OpenRouter for the AI. Cheap models: `qwen/qwen3.7-flash` classifies and `deepseek/deepseek-v4-flash` replies, each with a fallback model. That works out to roughly ₹0.01–0.05 per reply.
@@ -11,7 +13,7 @@ Free stack: Cloudflare Worker + D1 + cron, with OpenRouter for the AI. Cheap mod
 | **Agent** | Replies in the parent's language (English / Hindi / Hinglish), uses only your Settings facts; unknown/discount/special requests → hands off to you and pauses itself for that chat |
 | **Sales log** | Stage `new → interested → demo → joined / lost`, child, class, joining date, fee ₹; every change, payment, pause and handoff in the activity log |
 | **Auto follow-ups** | Quiet business leads get a nudge every N days (max M); stops on reply, join, lost or pause |
-| **Admin (phone-friendly)** | Dashboard (pipeline, revenue, need-you count), global **Pause all / Enable**, pause follow-ups, per-chat **Take over / Resume**, send as yourself, edit lead, Outbox, Settings (bot knowledge), Test (simulate incoming messages) |
+| **Admin (phone-friendly)** | Installs on the phone from Chrome (Add to Home screen). Home (pipeline, revenue, need-you count), global **Pause / Turn on**, pause follow-ups, per-chat **Take over / Resume**, send as yourself, edit lead, Outbox, Settings (bot knowledge, Try the bot) |
 
 ## Safety defaults
 - Bot starts **OFF**. It can't be enabled until every `[FILL IN]` in **Settings** has your real fees, timings and address, so it never guesses.
@@ -20,9 +22,29 @@ Free stack: Cloudflare Worker + D1 + cron, with OpenRouter for the AI. Cheap mod
 - The AI spend is capped by the $20 limit on `OPENROUTER_KEY`.
 
 ## Channels (`CHANNEL = "auto"`)
-- No WhatsApp secrets set: replies wait in the **Outbox** (Copy / Open WhatsApp → Sent ✓). Use **Test** to simulate messages.
-- `WA_TOKEN` + `WA_PHONE_ID` set: replies go out through Meta's Cloud API automatically.
-- Meta only allows normal messages within 24h of the parent's last message. Follow-ups after that need an approved template, named in `WA_FOLLOWUP_TEMPLATE` (body text with one `{{1}}` = child's name, language `WA_TEMPLATE_LANG`, default `en`). Without a template, those messages go to the Outbox instead of failing.
+- Not connected, or **Automatic sending** off: replies wait in the **Outbox** (Copy / Open WhatsApp, then Sent).
+- Connected and **Automatic sending** on: replies go out through Meta's Cloud API. Drafts the bot is unsure about still wait in the Outbox for approval.
+- **Settings > Try the bot** never sends or saves anything. It uses the text in the box, even before you save it.
+- Held back for your OK even when automatic sending is on: replies the bot is unsure about, and replies with an amount, percentage or link that isn't in **What the bot knows**.
+- The AI reads at most 30 messages a day from one person and 300 in total. After that you are asked to answer yourself.
+- If someone writes "stop", the bot goes quiet for that chat.
+- Meta only allows normal messages within 24h of the parent's last message. Follow-ups after that need a template approved by Meta: make and choose one in **Settings > Message templates** (`/templates`; the optional variable `WA_WABA_ID` is only for Meta's test number). Without a template, those messages go to the Outbox.
+
+## Personal chats
+- A new number gets an automatic reply only if the message mentions classes, fees or similar **and** the classifier is confident. A bare "Hi" gets a draft for approval and uses no AI.
+- The text of messages identified as personal is not kept.
+- **Settings > Never read these numbers**: messages from these numbers are not saved and not sent to AI.
+- When you type a reply on your phone, the bot pauses for that chat until you tap Resume.
+- Someone who hides their number on WhatsApp can't be checked against that list, so their messages are not read or saved. You get a notice to look at your phone.
+- Messages that Meta delivers more than 30 minutes late are not answered automatically; you are asked to check them.
+
+## Connect your own number (no provider)
+`/connect` runs Meta's Embedded Signup for a number that stays on the WhatsApp Business app. It needs `WA_APP_SECRET` in Cloudflare and a Facebook Login for Business configuration ID. Subscribe the webhook to `messages`, `smb_message_echoes`, `smb_app_state_sync`, `history` and `account_update`. The access token is stored encrypted in D1 (`wa_connection`). Phone contacts and old chats that Meta shares after connecting are ignored.
+
+`/about` is the public business page (the website given to Meta) and `/privacy` is the public privacy policy that Meta asks for. Their phone number and email are not in the code: they come from the `settings` table, keys `contact_phone` and `contact_email`.
+
+## Login
+`ADMIN_PIN` (Cloudflare secret) is the password. Wrong tries are limited to 8 an hour and 20 a day from one network, and 30 an hour and 100 a day in total. To clear a block, run `DELETE FROM login_tries` in the D1 console. A phone stays logged in for 90 days; changing `ADMIN_PIN` logs every phone out.
 
 ## Setup
 ```bash
@@ -33,9 +55,9 @@ npx wrangler secret put ADMIN_PIN
 npx wrangler secret put OPENROUTER_KEY      # $20-limited key
 npm run deploy
 ```
-Connect WhatsApp: in Meta's app dashboard set the webhook URL to `https://<worker>/webhook/whatsapp` with your `WA_VERIFY_TOKEN`, subscribe to `messages`, then add the secrets `WA_APP_SECRET`, `WA_TOKEN` (permanent system-user token) and `WA_PHONE_ID`.
+WhatsApp secrets: `WA_VERIFY_TOKEN` (webhook URL `https://<worker>/webhook/whatsapp`) and `WA_APP_SECRET`, then open `/connect`. Existing databases: run `npm run db:init` again to add the new table.
 
 Local dev: `.dev.vars` with `ADMIN_PIN`, `OPENROUTER_KEY` → `npm run db:init:local && npm run dev`.
 
 ## Code
-`src/index.js` router (also serves the bundled admin page) · `src/core.js` inbound → classify → agent, follow-ups · `src/llm.js` OpenRouter prompts · `src/channel.js` send + WhatsApp webhook · `src/admin.js` admin API · `public/index.html` admin UI · `schema.sql`
+`src/index.js` router (also serves the bundled admin page) · `src/core.js` inbound → classify → agent, follow-ups · `src/llm.js` OpenRouter prompts · `src/channel.js` send + WhatsApp webhook · `src/connect.js` WhatsApp connection · `src/templates.js` message templates · `src/auth.js` login · `src/icons.js` app icons · `src/admin.js` admin API · `public/` admin, connect and privacy pages · `schema.sql`

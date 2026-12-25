@@ -21,11 +21,13 @@ CREATE TABLE IF NOT EXISTS messages (
   direction TEXT NOT NULL,                  -- in | out
   author TEXT NOT NULL,                     -- parent | agent | admin | auto
   body TEXT NOT NULL,
-  status TEXT NOT NULL,                     -- received | queued | sent | failed
+  status TEXT NOT NULL,                     -- received | queued | sending | sent | failed | discarded
   wa_id TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE INDEX IF NOT EXISTS idx_msg_contact ON messages(contact_id, id);
+CREATE INDEX IF NOT EXISTS idx_msg_created ON messages(created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_msg_wa ON messages(wa_id); -- the same WhatsApp message is only handled once
 -- Sales / activity log: classification, stage changes, fees, handoffs, pauses.
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -48,3 +50,13 @@ Monthly fees per class: [FILL IN]
 Demo class: [FILL IN — free? which day?]
 Address / area: [FILL IN]
 Anything not listed here: say the teacher will confirm shortly.');
+INSERT OR IGNORE INTO settings VALUES ('auto_send','0'), ('ignore_numbers','');
+-- One connected WhatsApp number. token_enc is encrypted with a key derived from WA_APP_SECRET.
+CREATE TABLE IF NOT EXISTS wa_connection (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  phone_id TEXT NOT NULL, waba_id TEXT NOT NULL, display_phone TEXT,
+  token_enc TEXT NOT NULL, expires_at TEXT,
+  connected_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- PIN tries, to stop guessing. Cleared after a correct login.
+CREATE TABLE IF NOT EXISTS login_tries (ip TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')));
