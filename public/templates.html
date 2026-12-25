@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Message templates: Easy Maths</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+ *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111;line-height:1.5}main{max-width:640px;margin:auto;padding:16px}
+ .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001;overflow-wrap:anywhere}.warn{background:#fef3c7}
+ input,select,textarea,button,.btn{font:inherit;font-size:16px;padding:11px;border-radius:8px;border:1px solid #ccd;width:100%;margin:4px 0;background:#fff;color:#111}
+ textarea{min-height:250px} label{display:block;margin-top:10px;font-size:14px;color:#5b6472}
+ button,.btn{background:#1d4ed8;color:#fff;border:0;cursor:pointer;text-align:center;text-decoration:none;display:block}button:disabled{opacity:.5;cursor:default}
+ .white{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8}.green{background:#15803d}.red{background:#fff;color:#b91c1c;border:1px solid #b91c1c}
+ .row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+ .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb;white-space:nowrap}.APPROVED{background:#bbf7d0}.PENDING,.IN_APPEAL,.PAUSED{background:#fde68a}.REJECTED,.DISABLED{background:#fecaca}
+ .bubble{background:#dcfce7;border-radius:10px;padding:8px 10px;margin:8px 0;white-space:pre-wrap}.meta{font-size:14px;color:#5b6472}
+ h2{margin:8px 0}h3{margin:0 0 4px;font-size:18px}p{margin:6px 0}dt{font-weight:600;margin-top:8px}dd{margin:0;color:#5b6472}
+ #msg{position:sticky;top:8px;z-index:1;white-space:pre-wrap}.bad{color:#b91c1c}.ok{color:#15803d}[hidden]{display:none!important}
+</style></head><body><main>
+<p><a href="/">← Easy Maths Admin</a></p>
+<h2>Message templates</h2>
+<p class="meta">When a parent has been quiet for more than 24 hours, WhatsApp only lets us send a message that Meta has approved before. That message is called a template.</p>
+<div class="card" id="msg" role="status" hidden></div>
+<div class="card" id="state">Loading…</div>
+<div id="list"></div>
+<form class="card" id="new" hidden>
+ <h3>Make a new template</h3>
+ <p class="meta">A ready-made follow-up is filled in below. Change the words if you like, then send it to Meta.</p>
+ <label>Message
+ <textarea id="body" maxlength="1024" required>Namaste! This is Easy Maths by Sonia Vij. You asked us about maths classes for {{1}}. Would you like to know more about the classes, or choose a joining date? Just reply here and we will help.
+
+If you are no longer looking, please tell us and we will not follow up again.</textarea></label>
+ <p class="meta"><b>{{1}}</b> is a blank. The app puts the child's name there, or “your child” if we don't know the name. Use it once, and not as the first or last word.</p>
+ <label>Example for {{1}} (Meta wants to see one; use a made-up name)<input id="example" maxlength="60" value="Aarav"></label>
+ <p class="meta">Parents will see:</p><div class="bubble" id="preview"></div>
+ <label>Type<select id="category"><option value="MARKETING">Marketing (follow-ups, offers)</option><option value="UTILITY">Utility (already agreed things)</option></select></label>
+ <p class="meta">A follow-up that asks someone to decide is Marketing. Utility is for news about something already agreed, such as a booked class. If the type doesn't fit, Meta changes it or says no.</p>
+ <label>Language the message is written in<select id="language"></select></label>
+ <label>Name (only you see this)<input id="name" maxlength="100" value="class_inquiry_followup" autocapitalize="none" autocomplete="off" required></label>
+ <button>Send to Meta for approval</button>
+</form>
+<details class="card"><summary>What do the labels mean?</summary><dl id="help"></dl></details>
+<details class="card"><summary>Good to know</summary>
+ <p>Meta charges for every template message that is delivered, so WhatsApp Manager needs a payment method.</p>
+ <p>Meta does not deliver Marketing templates to phone numbers in the United States. Those follow-ups come back to your Outbox, and you can send them from your phone.</p>
+ <p>If a parent says they are not interested, change their stage to Lost so that no more follow-ups go out.</p>
+ <p>If you delete an approved template, its name can't be used again for 30 days.</p></details>
+<script>
+const STATUS = {
+  APPROVED: ["Approved", "Meta said yes. It can be sent."],
+  PENDING: ["Being checked", "Meta is reading it. This can take up to 24 hours. Come back later."],
+  REJECTED: ["Not accepted", "Meta said no. Read the reason, then make a new one with different words and another name."],
+  PAUSED: ["Paused", "Too many people ignored or reported it, so Meta has stopped it for now."],
+  DISABLED: ["Switched off", "Meta has stopped it for good. Make a new one."],
+  IN_APPEAL: ["Being checked again", "Somebody asked Meta to look at it once more."],
+  ARCHIVED: ["Archived", "It has been put away and can't be sent. You can look at it in WhatsApp Manager."],
+  PENDING_DELETION: ["Being deleted", "It will disappear soon."],
+};
+const TYPES = { MARKETING: "Marketing", UTILITY: "Utility", AUTHENTICATION: "One-time codes" };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let sayT;
+const say = (t, cls) => { $("msg").hidden = !t; $("msg").className = "card " + (cls || ""); $("msg").textContent = t; clearTimeout(sayT); if (cls === "ok") sayT = setTimeout(() => $("msg").hidden = true, 6000); };
+if (!localStorage.pass) location.href = "/";
+let D = {}, busy = false;
+
+async function api(method = "GET", body) {
+  let r, d;
+  try { r = await fetch("/api/templates", { method, headers: { "content-type": "application/json", "x-pass": localStorage.pass || "" }, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw new Error("No internet connection. Please try again."); }
+  try { d = await r.json(); } catch { throw new Error("The app did not answer properly. Please try again."); }
+  if (r.status === 401) { delete localStorage.pass; location.href = "/"; }
+  if (d.error) throw new Error(d.error);
+  return d;
+}
+// One thing at a time, so a double tap can't do something twice. The list is always read again afterwards.
+async function act(fn, done) {
+  if (busy) return; busy = true; say("Please wait…");
+  document.querySelectorAll("button").forEach((b) => b.disabled = true);
+  try { const r = await fn(); say(typeof done === "function" ? done(r) : done, "ok"); }
+  catch (e) { say(e.message, "bad"); }
+  await load(); busy = false;
+  document.querySelectorAll("button").forEach((b) => b.disabled = false);
+}
+
+async function load() {
+  try { D = await api(); }
+  catch (e) { $("state").className = "card warn"; $("state").innerHTML = `${esc(e.message)}<button onclick="act(async () => {}, '')">Try again</button>`; return; }
+  $("new").hidden = !D.connected; $("state").className = "card" + (D.connected && (!D.followup || D.followup.ready) ? "" : " warn");
+  if (!D.connected) { $("list").innerHTML = ""; $("state").innerHTML = `${esc(D.message)}<a class="btn" href="/connect">${D.state === "reconnect" ? "Reconnect" : "Connect WhatsApp"}</a>`; return; }
+  const f = D.followup;
+  $("state").innerHTML = `<b>Follow-ups after 24 hours</b><p>` + (!f ? "No template is chosen yet, so these follow-ups wait in your Outbox and you send them from your phone."
+    : f.ready ? `The app sends <b>${esc(f.name)}</b> by itself when Automatic sending is on.`
+      : `<b>${esc(f.name)}</b> was chosen, but it can't be sent right now. Follow-ups will wait in your Outbox. Please choose another one.`) + "</p>" +
+    (f?.from_cloudflare ? '<p class="meta">This one was set in Cloudflare. Choosing one below replaces it.</p>' : "") + `<p class="meta">WhatsApp number: ${esc(D.number)}</p>`;
+  $("list").innerHTML = D.templates.map((t, i) => {
+    const [label, meaning] = STATUS[t.status] || [t.status, ""], used = f?.id === t.id;
+    return `<div class="card"><b>${esc(t.name)}</b> <span class="tag ${esc(t.status)}">${esc(label)}</span>${used ? ' <span class="tag">used for follow-ups</span>' : ""}
+      <div class="meta">${esc(TYPES[t.category] || t.category)} · ${esc(D.languages[t.language] || t.language)}</div><div class="bubble">${esc(t.body || "(no text)")}</div>
+      <p class="meta">${esc(meaning)}${t.reason ? ` <b>Reason:</b> ${esc(t.reason)}` : ""}${t.status === "APPROVED" && !t.fits ? " It needs more than the child's name, so follow-ups can't use it." : ""}</p>
+      ${used && !f.from_cloudflare ? `<button class="white" data-do="stop">Stop using it for follow-ups</button>` : t.status === "APPROVED" && t.fits && !used ? `<button class="green" data-do="use" data-i="${i}">Use for follow-ups</button>` : ""}
+      ${["DISABLED", "PENDING_DELETION"].includes(t.status) ? "" : `<button class="red" data-do="delete" data-i="${i}">Delete</button>`}</div>`;
+  }).join("") || '<div class="card">You have no templates yet. Make the first one below.</div>';
+  if (!$("language").length) $("language").innerHTML = Object.entries(D.languages).map(([k, v]) => `<option value="${esc(k)}">${esc(v)}</option>`).join("");
+}
+$("list").onclick = (e) => {
+  const b = e.target.closest("button"), t = D.templates?.[b?.dataset.i];
+  if (!b) return;
+  if (b.dataset.do === "use" && confirm("Send this template by itself to parents who have been quiet for more than 24 hours? Meta charges for each one delivered.")) act(() => api("PUT", { id: t.id }), "Done. Follow-ups will use " + t.name + ".");
+  if (b.dataset.do === "stop") act(() => api("PUT", { id: "" }), "Done. Follow-ups after 24 hours will wait in your Outbox.");
+  if (b.dataset.do === "delete" && confirm(`Delete “${t.name}”? This can't be undone.`)) act(() => api("DELETE", { id: t.id, name: t.name }), "Deleted.");
+};
+const preview = () => { $("preview").textContent = $("body").value.replaceAll("{{1}}", $("example").value.trim() || "…"); };
+$("body").oninput = $("example").oninput = preview; preview();
+// Meta only allows small letters, numbers and _ in names, so tidy up whatever was typed.
+const tidyName = () => { $("name").value = $("name").value.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, ""); };
+$("name").onchange = tidyName;
+$("new").onsubmit = (e) => {
+  e.preventDefault(); tidyName();
+  act(() => api("POST", { name: $("name").value, language: $("language").value, category: $("category").value, body: $("body").value, example: $("example").value }),
+    (r) => (r.status === "APPROVED" ? "Meta has approved it. You can use it now." : r.status === "REJECTED" ? "Meta said no. The reason is in the list." : "Sent to Meta. Come back later to see the answer.") +
+      (r.category_changed ? ` Meta changed the type to ${TYPES[r.category] || r.category}.` : ""));
+};
+$("help").innerHTML = Object.values(STATUS).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+load();
+</script></main></body></html>

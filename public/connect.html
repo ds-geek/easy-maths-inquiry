@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Connect WhatsApp: Easy Maths</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111;line-height:1.5}main{max-width:640px;margin:auto;padding:16px}
+ .card{background:#fff;border-radius:12px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+ input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #ccd;width:100%;margin:6px 0;box-sizing:border-box}
+ button{background:#1d4ed8;color:#fff;border:0;cursor:pointer}button:disabled{background:#9ca3af;cursor:default}.grey{background:#6b7280}
+ #msg{white-space:pre-wrap}.bad{color:#b91c1c}.ok{color:#15803d}
+</style></head><body><main>
+<p><a href="/">← Easy Maths Admin</a></p>
+<h2>Connect WhatsApp</h2>
+<div class="card" id="state">Loading…</div>
+<div class="card" id="msg" hidden></div>
+<script>
+const $ = (id) => document.getElementById(id);
+const pass = localStorage.pass;
+if (!pass) location.href = "/";
+const api = (p, m = "GET", b) => fetch(p, { method: m, headers: { "content-type": "application/json", "x-pass": pass }, body: b ? JSON.stringify(b) : undefined }).then((r) => r.json());
+const say = (t, cls) => { $("msg").hidden = false; $("msg").className = "card " + (cls || ""); $("msg").textContent = t; };
+let C = {}, found = null, busy = false;
+
+async function load() {
+  C = await api("/api/connect");
+  if (C.error) { $("state").textContent = "Please open the admin page and log in first."; return; }
+  const box = $("state"); box.textContent = "";
+  let into = box;
+  const add = (tag, text, props) => { const e = Object.assign(document.createElement(tag), { textContent: text || "" }, props || {}); into.append(e); return e; };
+  if (C.connected) {
+    add("p", "Connected: " + C.connected.number + (C.connected.token_ok ? "" : " (needs reconnecting)"));
+    if (C.connected.expires_at) add("p", "Reconnect before " + C.connected.expires_at + ".");
+    add("p", C.auto_send ? "Automatic sending is on." : "Automatic sending is off. Turn it on from Home after testing.");
+  } else add("p", "You do this once. A computer is easiest: Meta may ask you to scan a code with WhatsApp Business on your phone.");
+  if (C.has_secret && C.config_id) go(); else add("p", "Not ready yet: the technical setup below has to be finished first.");
+  into = add("details"); add("summary", "Technical setup");
+  add("p", (C.has_secret ? "✓" : "✗") + " App secret saved in Cloudflare" + (C.has_secret ? "" : " (WA_APP_SECRET is missing)"));
+  add("label", "Configuration ID from Meta");
+  const cfg = add("input", "", { value: C.config_id, inputMode: "numeric", placeholder: "Numbers only" });
+  add("button", "Save configuration ID", { className: "grey", onclick: async () => {
+    if (!/^\d+$/.test(cfg.value.trim())) return say("The configuration ID is numbers only.", "bad");
+    await api("/api/settings", "PUT", { wa_config_id: cfg.value.trim() }); location.reload(); } });
+  into = box;
+  function go() { add("button", C.connected ? "Reconnect my number" : "Connect my number", { id: "go", disabled: true, onclick: start }); }
+  if (C.connected) add("button", "Disconnect", { className: "grey", onclick: async () => { if (confirm("Disconnect the bot from WhatsApp? WhatsApp on your phone keeps working.")) { await api("/api/connect", "DELETE"); location.reload(); } } });
+  if (C.has_secret && C.config_id) sdk();
+}
+function sdk() {
+  window.fbAsyncInit = () => { FB.init({ appId: C.app_id, autoLogAppEvents: false, xfbml: false, version: "v27.0" }); $("go").disabled = false; };
+  document.body.append(Object.assign(document.createElement("script"), { src: "https://connect.facebook.net/en_US/sdk.js", async: true, crossOrigin: "anonymous",
+    onerror: () => say("Facebook could not load. Turn off any ad blocker for this page and reload.", "bad") }));
+}
+addEventListener("message", (e) => {
+  let host = ""; try { host = new URL(e.origin).hostname; } catch { return; }
+  if (host !== "facebook.com" && !host.endsWith(".facebook.com")) return;
+  let d; try { d = JSON.parse(e.data); } catch { return; }
+  if (d.type !== "WA_EMBEDDED_SIGNUP") return;
+  if (String(d.event).startsWith("FINISH")) found = d.data;
+  else if (d.data?.error_message) say("Meta says: " + d.data.error_message, "bad");
+  else if (d.event === "CANCEL") say("Stopped at: " + (d.data?.current_step || "unknown step"), "bad");
+});
+function start() {
+  if (busy) return; found = null; $("msg").hidden = true;
+  FB.login((r) => { const code = r.authResponse?.code; if (code) finish(code); else if ($("msg").hidden) say("Not connected. The Meta window was closed before finishing.", "bad"); }, {
+    config_id: C.config_id, response_type: "code", override_default_response_type: true,
+    extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3" } });
+}
+async function finish(code) {
+  busy = true; say("Connecting…");
+  for (let i = 0; i < 20 && !found; i++) await new Promise((r) => setTimeout(r, 250));
+  const r = await api("/api/connect", "POST", { code, waba_id: found?.waba_id, phone_number_id: found?.phone_number_id }).catch(() => ({ error: "No internet connection. Please try again." }));
+  busy = false;
+  if (r.error) return say(r.error, "bad");
+  await load();
+  say("Connected " + r.number + ". Automatic sending is still off until you test it.", "ok");
+}
+load().catch(() => { $("state").textContent = "No internet connection. Close this page and try again."; });
+</script></main></body></html>

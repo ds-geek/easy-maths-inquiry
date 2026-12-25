@@ -1,133 +1,286 @@
 <!DOCTYPE html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>Easy Maths Admin</title>
 <link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#1d4ed8">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
- :root{--b:#1d4ed8;--g:#16a34a;--r:#dc2626;--m:#6b7280}
- *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111}
- header{background:var(--b);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:10px}
- header b{flex:1}
- nav{display:flex;background:#fff;position:sticky;top:0;z-index:2;box-shadow:0 1px 3px #0002;overflow-x:auto}
- nav button{flex:1;background:none;color:#333;border:0;border-bottom:3px solid transparent;border-radius:0;margin:0;white-space:nowrap}
+ :root{--b:#1d4ed8;--g:#15803d;--r:#dc2626;--m:#5b6472}
+ *{box-sizing:border-box} body{font-family:system-ui,sans-serif;margin:0;background:#f5f7fb;color:#111;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+ header{position:sticky;top:0;z-index:2;background:var(--b);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px}
+ header b{flex:1;font-size:18px}
+ nav{display:flex;background:#fff;position:fixed;bottom:0;left:0;right:0;z-index:2;box-shadow:0 -1px 4px #0002;padding-bottom:env(safe-area-inset-bottom)}
+ nav button{flex:1;background:none;color:#444;border:0;border-top:3px solid transparent;border-radius:0;margin:0;padding:12px 2px;font-size:14px;white-space:nowrap}
  nav button.on{border-color:var(--b);color:var(--b);font-weight:600}
+ nav i{font-style:normal;background:var(--r);color:#fff;border-radius:99px;font-size:11px;padding:1px 6px;margin-left:3px}
  main{padding:12px;max-width:760px;margin:auto}
- .card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
- input,select,textarea,button{font:inherit;padding:9px;border-radius:8px;border:1px solid #ccd;width:100%;margin:3px 0}
- textarea{min-height:70px} button{background:var(--b);color:#fff;border:0;cursor:pointer}
- .row{display:flex;gap:6px;align-items:center}.row>*{flex:1}
- .tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#e5e7eb;margin-left:4px;white-space:nowrap}
+ .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px;box-shadow:0 1px 3px #0001;overflow-wrap:anywhere}
+ .warn{background:#fef3c7}
+ input,select,textarea,button,.btn{font:inherit;font-size:16px;padding:11px;border-radius:8px;border:1px solid #ccd;width:100%;margin:4px 0;background:#fff;color:#111}
+ label{display:block;margin-top:8px;font-size:14px;color:var(--m)}
+ textarea{min-height:80px} button,.btn{background:var(--b);color:#fff;border:0;cursor:pointer;text-align:center;text-decoration:none;display:block} button:disabled{opacity:.5}
+ .row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}
+ .tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#e5e7eb;color:#111;margin-left:4px;white-space:nowrap}
  .business{background:#dbeafe}.personal{background:#fde68a}.joined{background:#bbf7d0}.lost{background:#fecaca}
- .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--r);margin-left:4px}
- .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+ .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--r);margin-left:5px}
+ .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:10px}
  .stat{background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 3px #0001}.stat b{font-size:24px;display:block}
- .bubble{max-width:85%;padding:8px 10px;border-radius:10px;margin:4px 0;white-space:pre-wrap}
- .in{background:#fff;border:1px solid #e5e7eb}.out{background:#dcfce7;margin-left:auto}
- .meta{font-size:11px;color:var(--m)} .click{cursor:pointer}
- .toggle{display:flex;justify-content:space-between;align-items:center}.toggle button{width:auto;padding:6px 14px}
+ .bubble{max-width:85%;width:fit-content;padding:8px 10px;border-radius:10px;margin:5px 0;white-space:pre-wrap}
+ .in{background:#f3f4f6}.out{background:#dcfce7;margin-left:auto}.wait{background:#fef3c7}
+ .meta{font-size:13px;color:var(--m)} .click{cursor:pointer}
+ .toggle{display:flex;justify-content:space-between;align-items:center;gap:10px}.toggle button{width:auto;padding:9px 16px;flex:none}
  .green{background:var(--g)}.grey{background:var(--m)}.red{background:var(--r)}.white{background:#fff;color:var(--b);border:1px solid var(--b)}
- .hide{display:none}
+ #toast{position:fixed;left:16px;right:16px;top:calc(8px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#111;color:#fff;padding:12px 16px;border-radius:10px;z-index:3} #toast.bad{background:#991b1b}
+ summary,.tap{padding:12px 0;display:inline-block;cursor:pointer} .ask{background:#f3f4f6;border-radius:10px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}
+ dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,420px)} dialog::backdrop{background:#0008}
+ [hidden]{display:none!important}
 </style></head><body>
-<header><b>Easy Maths Admin</b><span id="botState" class="tag" style="color:#111"></span></header>
-<nav id="nav"></nav>
+<header><b>Easy Maths</b><span id="botState" class="tag" hidden></span></header>
 <main id="view"></main>
+<nav id="nav" hidden></nav>
+<div id="toast" role="status" hidden></div>
+<dialog id="ask"><b>Did you send it in WhatsApp?</b><p class="meta" id="askWho"></p><div class="row"><button class="green" onclick="sentAnswer(true)">Yes, sent</button><button class="white" onclick="sentAnswer(false)">Not yet</button></div></dialog>
 <script>
-const TABS = { dash: "Dashboard", chats: "Chats", outbox: "Outbox", add: "+ Lead", settings: "Settings", test: "Test" };
-const pin = () => localStorage.pin || (localStorage.pin = prompt("Admin PIN") || "");
-const api = (p, o = {}) => fetch(p, { ...o, headers: { "content-type": "application/json", "x-pin": pin() } })
-  .then(async r => { if (r.status === 401) { delete localStorage.pin; alert("Wrong PIN"); location.reload(); } return r.json(); });
-const post = (p, b, m = "POST") => api(p, { method: m, body: JSON.stringify(b || {}) });
-const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const STAGES = ["new", "interested", "demo", "joined", "lost"];
-let S = {}, OB = [], cur = "dash";
+const TABS = { home: "Home", chats: "Chats", outbox: "Outbox", add: "+ Lead", settings: "Settings" };
+const STAGES = { new: "New", interested: "Interested", demo: "Demo", joined: "Joined", lost: "Lost" };
+const KINDS = { unknown: "Not sure yet", business: "Parent", personal: "Personal" };
+const FILTERS = { all: "All chats", attention: "Chats that need you", unanswered: "Not answered yet", business: "Parents", joined: "Joined", personal: "Personal" };
+const $ = id => document.getElementById(id), view = $("view"), nav = $("nav");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const when = t => new Date(t.replace(" ", "T") + "Z").toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const options = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("");
+let S = null, OB = [], rows = [], toastT;
+let fresh = true, editing = 0;
+delete localStorage.pin; // older versions kept the PIN itself on the phone
+const day = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+// Technical errors in plain words.
+const plain = s => { s = String(s || ""); return /insufficient credit|"code":402/i.test(s) ? "the AI credit has run out. Add credit on openrouter.ai." : /timed out|timeout|aborted/i.test(s) ? "the AI or WhatsApp took too long. Please try again." : /data policy/i.test(s) ? "no AI company that keeps messages private is available right now." : /^AI error/.test(s) ? "the AI service had a problem. Please try again." : s; };
 
-function go(t) { cur = t; nav.innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === t ? "on" : ""}" onclick="go('${k}')">${v}</button>`).join(""); V[t](); }
+// What you type is kept on this phone until it is saved, so a tab change or a lost connection can't wipe it.
+const typedKey = () => "typed/" + (location.hash.slice(1) || "home");
+const typed = () => { try { return JSON.parse(localStorage[typedKey()]) || {}; } catch { return {}; } };
+const keep = t => { if (Object.keys(t).length) localStorage[typedKey()] = JSON.stringify(t); else delete localStorage[typedKey()]; };
+const forget = (...ids) => { const t = typed(); ids.forEach(k => delete t[k]); keep(t); };
+const forgetAll = () => Object.keys(localStorage).filter(k => k.startsWith("typed/")).forEach(k => delete localStorage[k]);
+function restore(tab) {
+  const t = typed(); let changed = false;
+  for (const [k, v] of Object.entries(t)) { const e = $(k) || view.querySelector(`[name="${k}"]`); if (e && e.value !== v) { e.value = v; if (k !== "txt") changed = true; } }
+  if (changed && (tab === "settings" || tab === "chat")) view.insertAdjacentHTML("afterbegin", `<div class="card warn"><b>You have changes here that are not saved yet.</b><div class="meta">Tap Save to keep them.</div><button class="white" onclick="keep(typed().txt?{txt:typed().txt}:{});render()">Throw the changes away</button></div>`);
+}
+view.addEventListener("input", e => { const k = e.target.id || e.target.name; if (k && k !== "q" && k !== "pin" && e.target.form?.id !== "t") keep({ ...typed(), [k]: e.target.value }); });
+
+function toast(t, bad) { const e = $("toast"); e.textContent = t; e.className = bad ? "bad" : ""; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad ? 7000 : 2500); }
+async function api(path, method = "GET", body) {
+  let r, d;
+  try { r = await fetch(path, { method, headers: { "content-type": "application/json", "x-pass": localStorage.pass || "" }, body: body ? JSON.stringify(body) : undefined }); }
+  catch { throw new Error("No internet connection. Please try again."); }
+  try { d = await r.json(); } catch { throw new Error("The app did not answer properly. Please try again."); }
+  if (r.status === 401 && path !== "/api/login") { delete localStorage.pass; render(); throw new Error("Please log in again."); }
+  if (d?.error) throw new Error(plain(d.error).replace(/^./, c => c.toUpperCase()));
+  return d;
+}
+// Runs one action at a time, so a double tap can't do something twice.
+let busy = false;
+async function act(fn, done) {
+  if (busy) return; busy = true; $("toast").hidden = true;
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  try { const r = await fn(); if (done) toast(typeof done === "function" ? done(r) : done); return r; }
+  catch (e) { toast(e.message, true); }
+  finally { busy = false; document.querySelectorAll("button").forEach(b => b.disabled = false); }
+}
+
+const go = t => { if (location.hash === "#" + t) render(); else location.hash = t; };
+async function render() {
+  const here = location.hash.slice(1) || "home", [tab, id] = here.split("/");
+  nav.hidden = !localStorage.pass; $("botState").hidden = !localStorage.pass || !S;
+  if (!localStorage.pass) return loginScreen();
+  drawNav(tab);
+  try {
+    const html = await (V[tab] || V.home)(id);
+    if ((location.hash.slice(1) || "home") !== here || !localStorage.pass) return; // you moved on while it was loading
+    view.innerHTML = html; restore(tab); After[tab]?.(id);
+  } catch (e) {
+    if (!localStorage.pass) return toast(e.message, true);
+    view.innerHTML = `<div class="card warn">${esc(e.message)}<button onclick="render()">Try again</button></div>`;
+  }
+}
+function drawNav(tab) {
+  nav.innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === tab || (tab === "chat" && k === "chats") ? "on" : ""}" onclick="${k === "chats" ? "localStorage.filter='all';" : ""}go('${k}')">${v}${k === "outbox" && S?.outbox ? `<i>${S.outbox}</i>` : k === "chats" && S?.attention ? `<i>${S.attention}</i>` : ""}</button>`).join("");
+}
+async function stats() {
+  S = await api("/api/stats");
+  $("botState").textContent = S.settings.bot_enabled === "1" ? "Bot ON" : "Bot PAUSED"; $("botState").hidden = false;
+  return S;
+}
+function loginScreen() {
+  view.innerHTML = `<form class="card" id="f" style="margin-top:12vh"><h2 style="margin-top:0">Welcome</h2>
+    <label for="pin">PIN</label><input id="pin" type="password" autocomplete="current-password" required autofocus>
+    <button>Log in</button><p class="meta">This phone stays logged in for 90 days.</p></form>`;
+  $("f").onsubmit = e => { e.preventDefault(); const pin = $("pin").value; act(async () => { localStorage.pass = (await api("/api/login", "POST", { pin })).pass; render(); }); };
+}
 
 const V = {
-  async dash() {
-    S = await api("/api/stats"); const st = S.settings;
-    botState.textContent = st.bot_enabled === "1" ? "Bot ON" : "Bot PAUSED";
-    const n = s => (S.stages.find(x => x.stage === s) || {}).n || 0;
-    view.innerHTML = `
-     <div class="card toggle"><span><b>Auto-reply bot</b><br><small>Replies to business chats</small></span>
-      <button class="${st.bot_enabled === "1" ? "red" : "green"}" onclick="setS('bot_enabled','${st.bot_enabled === "1" ? 0 : 1}')">${st.bot_enabled === "1" ? "Pause all" : "Enable"}</button></div>
-     <div class="card toggle"><span><b>Auto follow-ups</b><br><small>Every ${st.followup_days} days, max ${st.max_followups}</small></span>
-      <button class="${st.auto_followups === "1" ? "red" : "green"}" onclick="setS('auto_followups','${st.auto_followups === "1" ? 0 : 1}')">${st.auto_followups === "1" ? "Pause" : "Enable"}</button></div>
-     <div class="grid">
-      <div class="stat click" onclick="localStorage.filter='attention';go('chats')"><b>${S.attention}</b>Need you</div>
-      <div class="stat click" onclick="go('outbox')"><b>${S.outbox}</b>In outbox</div>
-      <div class="stat"><b>${S.today.inbound || 0}/${S.today.outbound || 0}</b>Msgs today in/out</div>
-      <div class="stat"><b>₹${(S.revenue || 0).toLocaleString("en-IN")}</b>Fees (joined)</div>
-     </div>
-     <h4>Sales pipeline</h4><div class="grid">${STAGES.map(s => `<div class="stat"><b>${n(s)}</b>${s}</div>`).join("")}</div>
-     <p class="meta">Channel: <b>${S.channel}</b> · Joined in last 30 days: ${S.joined_30d}</p>`;
+  async home() {
+    const st = (await stats()).settings, n = s => (S.stages.find(x => x.stage === s) || {}).n || 0;
+    drawNav("home");
+    const sw = (key, on, title, text, stop, start) => `<div class="card toggle"><span><b>${title}</b><br><span class="meta">${text}</span></span>
+      <button class="${on ? "red" : "green"}" onclick="setS('${key}','${on ? 0 : 1}')">${on ? stop : start}</button></div>`;
+    return (S.wa_broken ? `<div class="card warn"><b>WhatsApp needs reconnecting.</b> Replies are waiting in the Outbox.<a class="btn" href="/connect">Reconnect</a></div>` : "") +
+      (S.wa_days_left != null && S.wa_days_left < 10 && !S.wa_broken ? `<div class="card warn"><b>${S.wa_days_left < 0 ? "The WhatsApp connection has ended." : "Reconnect WhatsApp soon."}</b> ${S.wa_days_left < 0 ? "Replies are waiting in the Outbox." : S.wa_days_left === 0 ? "The connection ends today." : `The connection ends in ${S.wa_days_left} day${S.wa_days_left === 1 ? "" : "s"}.`}<a class="btn" href="/connect">Reconnect</a></div>` : "") +
+      (S.problems.length ? `<div class="card warn"><b>Problems in the last day</b>${S.problems.map(p => `<div class="meta${p.contact_id ? " click tap" : ""}" ${p.contact_id ? `onclick="go('chat/${p.contact_id}')"` : ""}>${when(p.created_at)}${p.phone ? ", <b>" + esc(p.name || "+" + p.phone) + "</b>" : ""}: ${esc(eventText(p))}${p.contact_id ? " <b>Open chat ›</b>" : ""}</div>`).join("")}</div>` : "") +
+     `<div class="grid">
+       <div class="stat click" onclick="localStorage.filter='attention';go('chats')"><b>${S.attention}</b>Chats that need you</div>
+       <div class="stat click" onclick="go('outbox')"><b>${S.outbox}</b>Waiting to send</div>
+       <div class="stat"><b>${S.today.inbound} / ${S.today.outbound}</b>Today: received / sent</div>
+       <div class="stat"><b>₹${(S.revenue || 0).toLocaleString("en-IN")}</b>Total fees of joined students</div></div>` +
+      sw("bot_enabled", st.bot_enabled === "1", "Auto-reply bot", "Writes replies to parents", "Pause", "Turn on") +
+      sw("auto_followups", st.auto_followups === "1", "Follow-ups", st.bot_enabled !== "1" ? "Stopped while the bot is paused" : `Reminds quiet parents every ${esc(st.followup_days)} days, at most ${esc(st.max_followups)} times`, "Pause", "Turn on") +
+      (S.wa ? sw("auto_send", st.auto_send === "1", "Automatic sending", "Connected: " + esc(S.wa) + (S.wa_until ? ", reconnect before " + day(S.wa_until) : ""), "Turn off", "Turn on")
+        : S.wa_broken ? "" : `<div class="card toggle"><span><b>Automatic sending</b><br><span class="meta">Not connected yet. For now, you send each reply yourself from the Outbox.</span></span><button onclick="location.href='/connect'">Connect</button></div>`) +
+     `<h4>Admissions</h4><div class="grid">${Object.entries(STAGES).map(([s, l]) => `<div class="stat"><b>${n(s)}</b>${l}</div>`).join("")}</div>
+      <p class="meta">Joined in the last 30 days: ${S.joined_30d}</p>`;
   },
-  async chats(f = localStorage.filter || "all") {
-    const rows = await api("/api/contacts?filter=" + f);
-    view.innerHTML = `<select onchange="filt(this.value)">${["all", "business", "personal", "attention", "joined"].map(x => `<option ${x === f ? "selected" : ""}>${x}</option>`).join("")}</select>` +
-      rows.map(c => `<div class="card click" onclick="openChat(${c.id})">
-        <b>${esc(c.name || c.phone)}</b>${c.needs_attention ? '<span class="dot"></span>' : ""}
-        <span class="tag ${c.kind}">${c.kind}</span>${c.kind === "business" ? `<span class="tag ${c.stage}">${c.stage}</span>` : ""}${c.bot_paused ? '<span class="tag">paused</span>' : ""}
-        <div class="meta">${esc(c.child_name ? `${c.child_name}, Class ${c.class || "?"} · ` : "")}${esc((c.last_msg || "").slice(0, 70))}</div></div>`).join("");
+  async chats() {
+    const f = FILTERS[localStorage.filter] ? localStorage.filter : "all";
+    rows = await api("/api/contacts?filter=" + f);
+    return `<div class="row"><select aria-label="Show" onchange="localStorage.filter=this.value;render()">${options(FILTERS, f)}</select><input id="q" type="search" aria-label="Search name or number" placeholder="Search name or number" oninput="list()"></div><div id="list"></div>`;
+  },
+  async chat(id) {
+    const { contact: c, messages, events } = await api("/api/contacts/" + +id);
+    return `<button class="white" onclick="location.replace('#chats')">← Chats</button>
+     <div class="card"><b>${esc(c.name || "No name")}</b> <a class="tap" href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a>
+      ${c.summary ? `<div class="meta">${esc(c.summary)}</div>` : ""}
+      ${c.bot_paused ? `<p>You are handling this chat. The bot is quiet.</p><button class="green" onclick="upd(${c.id},{bot_paused:0},'The bot is back on for this chat')">▶ Let the bot handle it again</button>`
+        : `<button class="grey" onclick="upd(${c.id},{bot_paused:1},'You have taken over this chat')">⏸ I'll handle this chat myself</button>`}</div>
+     <div class="card">${messages.map(m => `<div class="bubble ${m.direction}${m.direction === "out" && m.status !== "sent" ? " wait" : ""}">${esc(m.body)}<div class="meta">${{ parent: "Them", agent: "Bot", admin: "You", auto: "Follow-up" }[m.author] || ""} · ${when(m.created_at)}${m.direction === "out" ? " · " + ({ sent: "sent", queued: "waiting in Outbox", failed: "not sent", sending: "sending" }[m.status] || "") : ""}</div>${m.direction === "out" && ["queued", "failed"].includes(m.status) ? `<a class="btn green" href="https://wa.me/${c.phone}?text=${encodeURIComponent(m.body)}" target="_blank" rel="noopener" onclick="opened(${m.id},${esc(JSON.stringify(c.name || "+" + c.phone))})">Open WhatsApp</a><button onclick="ob(${m.id},'sent','Marked as sent')">I sent it ✓</button>` : ""}</div>`).join("") || '<p class="meta">No messages yet.</p>'}
+      <textarea id="txt" placeholder="Type your reply" aria-label="Your reply"></textarea>
+      <div class="row"><button onclick="sendMsg(${c.id})">Send</button><button class="white" onclick="agentNow(${c.id})">Let the bot reply</button></div></div>
+     <div class="card"><b>Details</b>
+      <div class="row"><label>Who is this?<select onchange="setKind(${c.id},this)">${options(KINDS, c.kind)}</select></label>
+       <label>Stage<select onchange="upd(${c.id},{stage:this.value},'Saved')">${options(STAGES, c.stage)}</select></label></div>
+      <div class="row"><label>Name<input id="nm" value="${esc(c.name)}"></label><label>Child<input id="cn" value="${esc(c.child_name)}"></label></div>
+      <div class="row"><label>Class<input id="cl" value="${esc(c.class)}"></label><label>Joining date<input id="jd" value="${esc(c.joining_date)}"></label></div>
+      <label>Fee ₹<input id="fee" type="number" inputmode="numeric" min="0" step="1" value="${c.fee_amount ?? ""}"></label>
+      <button onclick="upd(${c.id},{name:$('nm').value,child_name:$('cn').value,class:$('cl').value,joining_date:$('jd').value,fee_amount:$('fee').value?+$('fee').value:null},'Saved')">Save details</button></div>
+     <details class="card"><summary>History</summary>${events.map(e => `<div class="meta">${when(e.created_at)}: ${esc(eventText(e))}</div>`).join("") || '<div class="meta">Nothing yet.</div>'}</details>
+     <details class="card"><summary>Friend or family? Remove this person</summary>
+      <button class="white" onclick="erase(${c.id},true)">Delete and never read this number again</button><button class="white" onclick="erase(${c.id},false)">Delete this chat (they can still message you)</button></details>`;
   },
   async outbox() {
-    const q = OB = await api("/api/outbox");
-    view.innerHTML = (q.length ? "" : `<div class="card">Nothing to send ✓</div>`) + q.map((m, i) => `<div class="card">
-      <b>${esc(m.name || m.phone)}</b> <span class="tag">${m.author}</span>${m.status === "failed" ? '<span class="tag lost">failed</span>' : ""}
-      <div class="bubble out">${esc(m.body)}</div>
-      <div class="row"><button class="white" onclick="copy(OB[${i}].body)">Copy</button>
-       <a style="flex:1" href="${esc(m.wa_link)}" target="_blank"><button class="green">Open WhatsApp</button></a></div>
-      <div class="row"><button onclick="ob(${m.id},'sent')">Sent ✓</button><button class="grey" onclick="ob(${m.id},'discard')">Discard</button></div></div>`).join("");
+    [OB] = await Promise.all([api("/api/outbox"), stats()]); drawNav("outbox");
+    if (!OB.length) return `<div class="card">Nothing is waiting to be sent ✓</div>`;
+    const auto = S.channel === "whatsapp";
+    const canAuto = m => auto && m.last_in_at && Date.now() - new Date(m.last_in_at.replace(" ", "T") + "Z") < 864e5; // WhatsApp's 24-hour rule
+    return `<p class="meta">${auto ? "The bot wants your OK before sending these." : "Tap Open WhatsApp, press send there, then come back here."}</p>` + OB.map((m, i) => editing === m.id ? `<div class="card"><b>${esc(m.name || "+" + m.phone)}</b>
+      <textarea id="e${m.id}" style="min-height:140px" aria-label="Message text">${esc(m.body)}</textarea>
+      <div class="row"><button onclick="saveDraft(${m.id})">Save the new text</button><button class="white" onclick="editing=0;forget('e${m.id}');render()">Cancel</button></div></div>` : `<div class="card">
+      <b class="click tap" onclick="go('chat/${m.contact_id}')">${esc(m.name || "+" + m.phone)} ›</b> ${m.name ? `<span class="meta">+${esc(m.phone)}</span>` : ""} <span class="tag">${{ agent: "Bot", admin: "You", auto: "Follow-up" }[m.author] || ""}</span>${m.status === "failed" ? '<span class="tag lost">not sent</span>' : ""}
+      ${m.asked ? `<div class="meta">They wrote, ${when(m.last_in_at)}:</div><div class="ask">${esc(m.asked.slice(0, 400))}</div>` : ""}
+      <div class="meta">Reply:</div><div class="bubble out">${esc(m.body)}</div>
+      ${canAuto(m) ? `<button class="green" onclick="ob(${m.id},'send','Sent')">Approve and send now</button>` : auto ? `<p class="meta">Their last message is over 24 hours old, so please send this one from your phone.</p>` : ""}
+      <a class="btn ${canAuto(m) ? "white" : "green"}" href="${esc(m.wa_link)}" target="_blank" rel="noopener" onclick="opened(${m.id},${esc(JSON.stringify(m.name || "+" + m.phone))})">Open WhatsApp</a>
+      <div class="row"><button class="white" onclick="editing=${m.id};render()">Change the text</button><button class="white" onclick="copy(OB[${i}].body)">Copy</button></div>
+      <div class="row"><button onclick="ob(${m.id},'sent','Marked as sent')">I sent it ✓</button><button class="grey" onclick="ob(${m.id},'discard','Removed')">Don't send</button></div></div>`).join("");
   },
-  add() {
-    view.innerHTML = `<form class="card" id="f"><b>New lead (walk-in / call)</b>
-      <input name="name" placeholder="Parent name"><input name="phone" type="tel" placeholder="Parent phone" required>
-      <div class="row"><input name="child_name" placeholder="Child's name"><input name="class" placeholder="Class"></div>
-      <textarea name="welcome">Namaste! Thank you for your inquiry at Easy Maths. Reply here anytime for fees, timings or any questions.</textarea>
-      <button>Add lead + queue welcome</button></form>`;
-    f.onsubmit = async e => { e.preventDefault(); const r = await post("/api/contacts", Object.fromEntries(new FormData(f))); if (r.error) return alert(r.error); openChat(r.id); };
+  async add() {
+    return `<form class="card" id="f"><b>New lead (visit or phone call)</b>
+      <label>Parent's name<input name="name"></label><label>Parent's phone (start with + outside India)<input name="phone" type="tel" required></label>
+      <div class="row"><label>Child's name<input name="child_name"></label><label>Class<input name="class"></label></div>
+      <label>Welcome message (leave empty for none)<textarea name="welcome">Namaste! Thank you for your inquiry at Easy Maths. Reply here anytime for fees, timings or any questions.</textarea></label>
+      <button>Add lead</button><p class="meta">The welcome message waits in the Outbox if WhatsApp can't send it by itself.</p></form>`;
   },
   async settings() {
-    S = await api("/api/stats"); const st = S.settings;
-    view.innerHTML = `<div class="card"><b>What the bot knows</b> <small>(fees, batches, rules)</small>
-      <textarea id="kb" style="min-height:220px">${esc(st.knowledge)}</textarea>
-      <b>Follow-up message</b> <small>({name} = parent, {child} = "about Aarav's admission")</small>
-      <textarea id="ft">${esc(st.followup_text)}</textarea>
-      <div class="row"><label>Follow-up every (days)<input id="fd" type="number" value="${st.followup_days}"></label>
-       <label>Max follow-ups<input id="mf" type="number" value="${st.max_followups}"></label></div>
-      <button onclick="saveSettings()">Save</button></div>`;
-  },
-  test() {
-    view.innerHTML = `<form class="card" id="f"><b>Simulate an incoming WhatsApp message</b>
-      <div class="row"><input name="name" placeholder="Sender name"><input name="phone" placeholder="Phone" required></div>
-      <textarea name="text" placeholder="Message" required></textarea><button>Receive</button><pre id="out" class="meta"></pre></form>`;
-    f.onsubmit = async e => { e.preventDefault(); out.textContent = "…"; out.textContent = JSON.stringify(await post("/api/simulate", Object.fromEntries(new FormData(f))), null, 2); };
+    const st = (await stats()).settings; drawNav("settings");
+    return `<form class="card" id="f"><b>What the bot knows</b><div class="meta">Fees, batches, timings and rules. The bot only answers from this.</div>
+      <textarea id="kb" style="min-height:260px" aria-label="What the bot knows">${esc(st.knowledge)}</textarea>
+      <label>Follow-up message. {name} becomes the parent's name, {child} becomes "about Aarav's admission"<textarea id="ft">${esc(st.followup_text)}</textarea></label>
+      <div class="row"><label>Follow up every (days)<input id="fd" type="number" min="1" max="30" value="${esc(st.followup_days)}"></label>
+       <label>At most (times)<input id="mf" type="number" min="0" max="10" value="${esc(st.max_followups)}"></label></div>
+      <label>Never read these numbers: friends and family, one per line. Start with + outside India<textarea id="ig" inputmode="tel">${esc(st.ignore_numbers || "")}</textarea></label>
+      <button>Save</button></form>
+     <form class="card" id="t"><b>Try the bot</b><div class="meta">Pretend to be a parent and see what the bot would answer. It uses the text above, even before you save it. Nothing is saved or sent to anyone.</div>
+      <label>Message<textarea name="text" required></textarea></label><button class="white">Try it</button><div id="out"></div></form>
+     <a class="btn white" href="/connect">WhatsApp connection</a><a class="btn white" href="/templates">Message templates</a><button class="grey" onclick="if(confirm('Log out on this phone?')){delete localStorage.pass;forgetAll();location.hash='home';render()}">Log out</button>`;
   },
 };
-
-async function openChat(id) {
-  const { contact: c, messages, events } = await api("/api/contacts/" + id);
-  view.innerHTML = `<button class="white" onclick="go('chats')">← Chats</button>
-   <div class="card"><b>${esc(c.name || "")}</b> ${esc(c.phone)} <span class="tag ${c.kind}">${c.kind}</span>
-    ${c.summary ? `<div class="meta">${esc(c.summary)}</div>` : ""}
-    <div class="row"><select onchange="upd(${id},{kind:this.value})">${["unknown", "business", "personal"].map(k => `<option ${k === c.kind ? "selected" : ""}>${k}</option>`).join("")}</select>
-     <select onchange="upd(${id},{stage:this.value})">${STAGES.map(s => `<option ${s === c.stage ? "selected" : ""}>${s}</option>`).join("")}</select></div>
-    <div class="row"><input id="cn" placeholder="Child" value="${esc(c.child_name)}"><input id="cl" placeholder="Class" value="${esc(c.class)}"></div>
-    <div class="row"><input id="jd" placeholder="Joining date" value="${esc(c.joining_date)}"><input id="fee" type="number" placeholder="Fee ₹" value="${c.fee_amount ?? ""}"></div>
-    <button class="white" onclick="upd(${id},{child_name:cn.value,class:cl.value,joining_date:jd.value,fee_amount:fee.value?+fee.value:null})">Save details</button>
-    <button class="${c.bot_paused ? "green" : "grey"}" onclick="upd(${id},{bot_paused:${c.bot_paused ? 0 : 1}})">${c.bot_paused ? "▶ Resume bot for this chat" : "⏸ Take over (pause bot)"}</button></div>
-   <div class="card">${messages.map(m => `<div class="bubble ${m.direction}">${esc(m.body)}<div class="meta">${m.author} · ${m.created_at.slice(5, 16)}${m.direction === "out" ? " · " + m.status : ""}</div></div>`).join("") || "No messages"}
-    <textarea id="txt" placeholder="Type your reply…"></textarea>
-    <div class="row"><button onclick="sendMsg(${id})">Send as me</button><button class="white" onclick="agentNow(${id})">Let bot reply</button></div></div>
-   <div class="card"><b>Activity log</b>${events.map(e => `<div class="meta">${e.created_at.slice(5, 16)} · <b>${e.type}</b> ${esc(e.data || "")}</div>`).join("") || '<div class="meta">—</div>'}</div>`;
+const After = {
+  chats: () => list(),
+  chat() { if (fresh && view.querySelectorAll(".bubble").length > 2) $("txt").scrollIntoView({ block: "center" }); fresh = false; }, // newest message first
+  add: () => $("f").onsubmit = e => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.target)); act(async () => { const r = await api("/api/contacts", "POST", b); keep({}); location.replace("#chat/" + r.id); }, "Lead added"); },
+  settings() {
+    $("f").onsubmit = e => { e.preventDefault(); act(() => api("/api/settings", "PUT", { knowledge: $("kb").value, followup_text: $("ft").value, followup_days: $("fd").value, max_followups: $("mf").value, ignore_numbers: $("ig").value }).then(() => { keep({}); return render(); }), "Saved"); };
+    $("t").onsubmit = e => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.target)); $("out").textContent = "Thinking…";
+      act(async () => { try { const r = await api("/api/simulate", "POST", { ...b, knowledge: $("kb").value }); $("out").innerHTML = r.reply ? `<div class="bubble out">${esc(r.reply)}</div><div class="meta">${r.would_wait ? "The bot would ask for your OK before sending this." : "With automatic sending on, this would go out by itself."}</div>` : `<p class="meta">No reply. ${esc(r.reason || "")}</p>`; } catch (x) { $("out").textContent = ""; throw x; } }); };
+  },
+};
+function list() {
+  const q = $("q").value.trim().toLowerCase(), digits = q.replace(/\D/g, "");
+  const hit = rows.filter(c => !q || [c.name, c.child_name].some(v => (v || "").toLowerCase().includes(q)) || (digits && c.phone.includes(digits)));
+  $("list").innerHTML = hit.map(c => `<div class="card click" onclick="go('chat/${c.id}')">
+    <b>${esc(c.name || "+" + c.phone)}</b>${c.needs_attention ? '<span class="dot" title="Needs you"></span>' : ""}
+    <span class="tag ${c.kind}">${KINDS[c.kind]}</span>${c.kind === "business" ? `<span class="tag ${c.stage}">${STAGES[c.stage]}</span>` : ""}${c.bot_paused ? '<span class="tag">you are handling</span>' : ""}
+    <div class="meta">${when([c.last_in_at, c.last_out_at, c.last_in_at || c.last_out_at ? "" : c.created_at].filter(Boolean).sort().pop())} ·${esc(c.child_name ? `${c.child_name}, Class ${c.class || "?"} · ` : "")}${esc((c.last_msg || "").slice(0, 80))}</div></div>`).join("") || `<div class="card">${q ? "Nobody found with that name or number." : "No chats here."}${(localStorage.filter || "all") !== "all" ? `<button class="white" onclick="localStorage.filter='all';render()">Show all chats</button>` : ""}</div>`;
 }
-async function upd(id, b) { await post("/api/contacts/" + id, b, "PATCH"); openChat(id); }
-async function sendMsg(id) { if (!txt.value.trim()) return; await post(`/api/contacts/${id}/send`, { text: txt.value }); openChat(id); }
-async function agentNow(id) { const r = await post(`/api/contacts/${id}/agent`); if (r.error) alert(r.error); openChat(id); }
-async function setS(k, v) { const r = await post("/api/settings", { [k]: v }, "PUT"); if (r.error) alert(r.error); V.dash(); }
-async function saveSettings() { const r = await post("/api/settings", { knowledge: kb.value, followup_text: ft.value, followup_days: fd.value, max_followups: mf.value }, "PUT"); alert(r.error || "Saved"); }
-async function ob(id, a) { await post(`/api/outbox/${id}/${a}`); V.outbox(); }
-function filt(f) { localStorage.filter = f; V.chats(f); }
-async function copy(t) { await navigator.clipboard.writeText(t); alert("Copied"); }
-go("dash");
+function eventText(e) {
+  let d = {}; try { d = JSON.parse(e.data) || {}; } catch {}
+  switch (e.type) {
+    case "stage": return `Stage changed from ${STAGES[d.from] || d.from} to ${STAGES[d.to] || d.to} by ${d.by === "agent" ? "the bot" : "you"}`;
+    case "classified": return `The bot decided: ${KINDS[d.kind] || d.kind} (${Math.round((d.confidence || 0) * 100)}% sure)`;
+    case "payment": return d.fee_amount == null ? "Fee removed" : `Fee set to ₹${Number(d.fee_amount).toLocaleString("en-IN")}`;
+    case "paused": return d.by ? "Bot paused: you replied from your phone" : "Bot paused by you";
+    case "resumed": return "Bot turned back on for this chat";
+    case "handoff": return "The bot handed this chat to you";
+    case "sender_without_number": return "Somebody who hides their number wrote to you. The app doesn't read those chats, so please check WhatsApp on your phone";
+    case "whatsapp_account": return "WhatsApp sent a notice about your account" + (d.event ? ": " + String(d.event).toLowerCase().replace(/_/g, " ") : "") + ". Please check WhatsApp Business on your phone";
+    case "asked_to_stop": return "They asked for no more messages. The bot is quiet for this chat";
+    case "daily_limit": return d.who === "everyone" ? "Very many messages today, so the bot stopped to save cost. Please answer yourself" : "This person sent very many messages today. Please answer yourself";
+    case "followup": return `Follow-up number ${d.n}`;
+    case "lead_added": return "Lead added by you";
+    case "outside_24h_window": return "Older than 24 hours, so this must be sent from your phone";
+    case "send_failed": return "WhatsApp did not send a message: " + plain(d.error || "unknown reason");
+    case "error": return "The bot could not reply: " + plain(d.error || "unknown reason");
+    case "whatsapp_connect_failed": return "WhatsApp did not connect: " + (d.error || "unknown reason");
+    case "edit": return "Changed " + Object.entries(d).filter(([k]) => k !== "why").map(([k, v]) => `${{ kind: "who this is", child_name: "child", class: "class", joining_date: "joining date", name: "name" }[k] || k} to ${KINDS[v] || v || "empty"}`).join(", ");
+    default: return e.type.replaceAll("_", " ");
+  }
+}
+const redraw = id => location.hash === "#chat/" + id && render();
+const putBack = () => view.querySelectorAll("select").forEach(s => s.value = [...s.options].find(o => o.defaultSelected)?.value ?? s.value);
+async function upd(id, b, done) {
+  const ok = await act(async () => { const r = await api("/api/contacts/" + id, "PATCH", b); if ("name" in b) forget("nm", "cn", "cl", "jd", "fee"); await redraw(id); return r; }, done);
+  if (!ok) putBack(); // not saved: show the old choice again, keep what you typed
+}
+function setKind(id, el) { // personal = the texts are erased, so a wrong tap must not do it
+  if (el.value === "personal" && !confirm("Mark as personal? The bot stops replying to this person, and their saved messages and details are erased from this app. This can't be undone.")) return putBack();
+  upd(id, { kind: el.value }, "Saved");
+}
+async function sendMsg(id) {
+  const text = $("txt").value.trim(); if (!text) return toast("Type a message first.", true);
+  if (await act(() => api(`/api/contacts/${id}/send`, "POST", { text }), r => r.status === "sent" ? "Sent" : r.reason || "Not sent yet. Tap Open WhatsApp to send it.")) { $("txt").value = ""; forget("txt"); redraw(id); }
+}
+const agentNow = id => act(() => api(`/api/contacts/${id}/agent`, "POST", {}), r => r.status === "sent" ? "Sent" : r.replied ? "Waiting in the Outbox" : r.reason || "The bot had no answer").then(() => redraw(id));
+const setS = (k, v) => act(async () => { await api("/api/settings", "PUT", { [k]: v }); await render(); });
+const ob = (id, a, done) => act(async () => { try { await api(`/api/outbox/${id}/${a}`, "POST", {}); } finally { await render(); } }, done);
+const saveDraft = id => act(async () => { await api(`/api/outbox/${id}/edit`, "POST", { text: $("e" + id).value }); editing = 0; forget("e" + id); await render(); }, "Text changed");
+// After "Open WhatsApp", ask once whether it was sent, so nothing waits here by mistake or goes out twice.
+function opened(id, who) { sessionStorage.opened = JSON.stringify({ id, who }); }
+function askSent() {
+  let o; try { o = JSON.parse(sessionStorage.opened); } catch { return; }
+  if (!localStorage.pass || $("ask").open) return;
+  $("askWho").textContent = "Your message to " + o.who; $("ask").showModal();
+}
+function sentAnswer(yes) { const { id } = JSON.parse(sessionStorage.opened); delete sessionStorage.opened; $("ask").close(); if (yes) ob(id, "sent", "Marked as sent"); }
+async function erase(id, ignore) {
+  if (!confirm(ignore ? "Delete what the app saved about this person and never read this number again? This can't be undone." : "Delete everything the app saved about this person? This can't be undone.")) return;
+  if (await act(() => api("/api/contacts/" + id, "DELETE", { ignore }), "Deleted")) { keep({}); location.replace("#chats"); }
+}
+async function copy(t) { try { await navigator.clipboard.writeText(t); toast("Copied"); } catch { toast("Could not copy. Press and hold the message to copy it.", true); } }
+addEventListener("hashchange", () => { scrollTo(0, 0); fresh = true; editing = 0; if (localStorage.pass) view.innerHTML = '<p class="meta">Loading…</p>'; render(); });
+// Coming back to the app: show what is new, but never wipe something you are typing.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  askSent();
+  if (localStorage.pass && !busy && ![...view.querySelectorAll("input,textarea")].some(e => e.value !== e.defaultValue)) render();
+});
+render(); askSent();
 </script></body></html>
