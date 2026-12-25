@@ -17,17 +17,19 @@ For anyone picking this project up. Newest entry first. Updated after every roun
 ## Waiting for Meta
 
 1. **Business verification** was sent again on 25 December 2026 and is in review. The first try was refused without a reason. Don't change the business name, address or phone number in Meta until it is decided.
-2. **Meta support answered on 25 December 2026, but not clearly.** The question was: may a business connect its own WhatsApp Business app number through its own app? They wrote that their documentation lists no explicit ban, that the business must be a Solution Partner or Tech Provider, and that other setup steps may be missing. They did not deal with error 3441128. Meta's pages still suggest it may be refused:
-   - only registered partners can connect a number that stays in the phone app ([coexistence](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users));
-   - a WhatsApp account in the same business portfolio as the app can't be connected to it, error 3441128 ([errors](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/errors)).
+2. **Meta support answered on 25 December 2026** (written by Meta's AI agent, after it checked the account; it agrees with Meta's [error page](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/errors)):
+   - Error 3441128 will block the connection as things are, because the app and the class number's WhatsApp account belong to the same business portfolio. Becoming a Tech Provider doesn't change that.
+   - The number can still be connected and stay in the phone app if its WhatsApp account goes into a **different business portfolio** during signup on `/connect`. That second portfolio needs no verification.
+   - If the signup window doesn't let you choose another portfolio, first unlink Facebook and Instagram in the WhatsApp Business app (Settings > Business tools > Facebook & Instagram).
+   - The app also needs business verification, Tech Provider registration, App Review and advanced access for `whatsapp_business_messaging`.
+   - Tech Provider status can't simply be removed later.
 
-**Don't register as a "Tech Provider" before error 3441128 is cleared up with Meta.** Other developers report that registering can't be undone.
+**Never add the class number through "API Setup" / "Production setup" in the Meta app dashboard, and never call `/register` for it.** That takes the number off the phone app.
 
-If Meta says no, the choices are a separate number for the bot (no app review needed) or a WhatsApp partner that supports coexistence (may cost money). Details: [app-review.md](app-review.md).
-
+If this road fails, the other choices are a separate number for the bot (no app review needed) or a WhatsApp partner that supports coexistence (may cost money). Details: [app-review.md](app-review.md).
 ## Next steps
 
-1. Ask Meta directly about error 3441128, then choose the road.
+1. The owner decides whether to become a Tech Provider. If yes: wait for the verification, register, send the App Review (texts are in [app-review.md](app-review.md)), then connect the number into a second business portfolio.
 2. Connect the number, then test with one known phone before turning on **Automatic sending**.
 3. Make a follow-up template in Settings > Message templates and wait for Meta's approval.
 4. Fill in "Never read these numbers" with friends and family before connecting.
@@ -50,6 +52,7 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 ## Log
 
 ### 25 December 2026
+- **Meta:** the first support question was closed by Meta's AI agent and can't be reopened, so a sharper one was sent as a new question. The answer is under "Waiting for Meta".
 - **Published and checked:** 343 automatic checks passed; the live files were read back and match; real AI answers were tried in English and Hindi, and a family message was left alone. Not tested yet: real WhatsApp sending, because no number is connected.
 - **Phone app:** typing is kept until it is saved; double taps can't send twice; marking a chat Personal asks first; the Outbox shows the question, lets you change the reply and asks "Did you send it?"; new "Not answered yet" filter; clearer wording and error messages; mistyped phone numbers are refused.
 - **Bot:** no double answers when a parent writes again quickly; stops at once if you step in, pause it or mark a chat Personal; Hindi questions after a "Hi" are answered; late messages are not answered as if new; at most 12 automatic replies an hour per person; failed messages show the reason; work is finished inside Cloudflare's 30 seconds; prices, times, percentages and links that aren't in the facts wait for approval; "stop" makes the bot go quiet; only the owner can mark someone as joined; daily limits on AI use; AI companies are asked not to store or train on messages.
