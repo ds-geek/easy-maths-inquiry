@@ -41,7 +41,7 @@ Free stack: Cloudflare Worker + D1 + cron, with OpenRouter for the AI. Cheap mod
 ## Connect your own number (no provider)
 `/connect` runs Meta's Embedded Signup for a number that stays on the WhatsApp Business app. It needs `WA_APP_SECRET` in Cloudflare and a Facebook Login for Business configuration ID. Subscribe the webhook to `messages`, `smb_message_echoes`, `smb_app_state_sync`, `history` and `account_update`. The access token is stored encrypted in D1 (`wa_connection`). Without a connected number, `WA_TOKEN` (Meta's test number) is swapped for a 60-day token (`wa_long_key`). Phone contacts and old chats that Meta shares after connecting are ignored.
 
-`/about` is the public business page (the website given to Meta) and `/privacy` is the public privacy policy that Meta asks for. Their phone number and email are not in the code: they come from the `settings` table, keys `contact_phone` and `contact_email`.
+`/about` is the public business page (the website given to Meta) and `/privacy` is the public privacy policy that Meta asks for. Their phone number and email are not in the code: they come from the `settings` table, keys `contact_phone` and `contact_email`. The timetable, fees and dates on `/about` are written in `public/about.html`: change them there when "What the bot knows" changes.
 
 ## Login
 `ADMIN_PIN` (Cloudflare secret) is the password. Wrong tries are limited to 8 an hour and 20 a day from one network, and 30 an hour and 100 a day in total. To clear a block, run `DELETE FROM login_tries` in the D1 console. A phone stays logged in for 90 days; changing `ADMIN_PIN` logs every phone out.

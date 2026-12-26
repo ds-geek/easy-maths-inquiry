@@ -43,6 +43,7 @@ If this road fails, the other choices are a separate number for the bot (no app 
 3. Make a follow-up template in Settings > Message templates and wait for Meta's approval.
 4. Fill in "Never read these numbers" with friends and family before connecting.
 5. Check whether the WhatsApp Business greeting and away messages reach the app as messages "typed on the phone". If they do, the bot would pause for every new parent, so turn them off first.
+6. When the 2027-28 course fees or start date are known, change them in Settings ("What the bot knows") **and** in `public/about.html`. The public page doesn't change by itself. A short introduction and a photo of the teacher would make it better.
 
 ## Decisions so far
 
@@ -61,6 +62,9 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 ## Log
 
 ### 26 December 2026
+- **New public page (`/about`):** it now shows who teaches, the batch size, the 2027-28 timetable, this year's fees, how to join and WhatsApp buttons with a ready-made message. Everything comes from "What the bot knows"; what the teacher still has to confirm (demo class, online or in person, joining midway, other classes) is listed as "please ask us". "India time" on the timetable is an assumption. The page loads nothing from other sites. Checked at 340, 375, 768 and 1280 pixels wide.
+- **The bot checks which child is meant:** when a parent whose child is already saved writes "my son", "my daughter" or "my child" without a name (English, Hinglish or Hindi), the bot asks once if it is for that child or another one (`whichChild` in `src/llm.js`). It doesn't ask if that child was named in the last 12 hours. The saved child isn't changed until the parent answers. A lead holds one child, so a second child replaces the first in the name and class boxes; the AI is told to name both in the summary.
+- **Hindi letters get Hindi letters back:** a message in Devanagari is now answered in Devanagari. Tried with 45 real AI answers in English, Hinglish, Hindi and Marathi. 29 new checks for these changes; 454 automatic checks passed in total, and the same three old checks fail (see below).
 - **Test number stopped replying:** Meta's temporary token had ended, so every reply failed with "Authentication Error" and waited in the Outbox. The app now makes a 60-day token by itself from the next one that is saved (see "Test number"), and says in plain words when a token has ended. The first real swap worked the same day. 21 new checks for this; 425 automatic checks passed in total. Three old checks fail because they test rules that were changed on purpose.
 
 ### 25 December 2026
