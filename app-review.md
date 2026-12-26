@@ -63,7 +63,7 @@ There are three ways to get the app sending messages.
    - secrets `WA_APP_SECRET` and `WA_VERIFY_TOKEN`, plus the usual `OPENROUTER_KEY` and a **different** `ADMIN_PIN`
 4. WhatsApp → Configuration → Webhook: address `<REVIEW COPY ADDRESS>/webhook/whatsapp`, the same verify token, and subscribe to **messages**. A Meta app has one main webhook address, so note the old one: it must go back to the real app afterwards (section 10).
 5. In the review copy, Home → **Automatic sending** should show “Connected: Meta test number”. Turn it on.
-6. From your phone, send “Hello, what are the Class 9 timings?” to the test number. It should appear under Chats. If it doesn't, fix the webhook before recording.
+6. From your phone, send “Hello, what are the Class 9 timings?” to the test number. It should appear under Chats. If it shows on Meta's test page but not in the app, link the test account to the app once: `POST /<WhatsApp Business account ID>/subscribed_apps` with the token.
 
 This was tested with a pretend Meta, not yet with the real test number.
 

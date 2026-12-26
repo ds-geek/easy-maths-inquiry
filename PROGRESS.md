@@ -10,8 +10,8 @@ For anyone picking this project up. Newest entry first. Updated after every roun
 |---|---|
 | Admin app, database, AI replies | Live on Cloudflare. Last published 25 December 2026; this repo matches it |
 | Bot | On. It writes a reply for every parent |
-| Sending | **By hand.** Replies wait in the Outbox until you send them from the phone |
-| WhatsApp connection (`/connect`) | Not connected. See "Waiting for Meta" |
+| Sending | **Automatic, but only through Meta's free test number.** It can write only to phones approved in Meta. The class number is not connected, so parents still get no automatic replies |
+| WhatsApp connection (`/connect`) | The class number is not connected. See "Waiting for Meta" |
 | Installing on a phone | Open the app in Chrome, then menu, Add to Home screen, Install |
 
 ## Waiting for Meta
@@ -27,10 +27,16 @@ For anyone picking this project up. Newest entry first. Updated after every roun
 **Never add the class number through "API Setup" / "Production setup" in the Meta app dashboard, and never call `/register` for it.** That takes the number off the phone app.
 
 If this road fails, the other choices are a separate number for the bot (no app review needed) or a WhatsApp partner that supports coexistence (may cost money). Details: [app-review.md](app-review.md).
+
+## Test number
+
+- Cloudflare holds `WA_TOKEN` and `WA_PHONE_ID` for Meta's test number. That token is temporary: when replies start failing, press "Generate token" again in Meta (WhatsApp > Step 1. Try it out) and replace `WA_TOKEN` in Cloudflare.
+- The test account must be linked to our app once with `POST /<WhatsApp account ID>/subscribed_apps`. Without it, messages show on Meta's test page but never reach the app. This is done. `/connect` does it by itself for a real number.
+
 ## Next steps
 
 1. The owner decides whether to become a Tech Provider. If yes: wait for the verification, register, send the App Review (texts are in [app-review.md](app-review.md)), then connect the number into a second business portfolio.
-2. Connect the number, then test with one known phone before turning on **Automatic sending**.
+2. Turn **Automatic sending** off, connect the number, then test with one known phone before turning it on again.
 3. Make a follow-up template in Settings > Message templates and wait for Meta's approval.
 4. Fill in "Never read these numbers" with friends and family before connecting.
 5. Check whether the WhatsApp Business greeting and away messages reach the app as messages "typed on the phone". If they do, the bot would pause for every new parent, so turn them off first.
@@ -52,8 +58,9 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 ## Log
 
 ### 25 December 2026
+- **First real WhatsApp test passed:** a test phone asked Meta's test number for the Class 9 fees and timings, and the bot answered by itself about 12 seconds later with the right facts. Still to try on WhatsApp: a question that must wait for an OK, and a personal message.
 - **Meta:** the first support question was closed by Meta's AI agent and can't be reopened, so a sharper one was sent as a new question. The answer is under "Waiting for Meta".
-- **Published and checked:** 343 automatic checks passed; the live files were read back and match; real AI answers were tried in English and Hindi, and a family message was left alone. Not tested yet: real WhatsApp sending, because no number is connected.
+- **Published and checked:** 343 automatic checks passed; the live files were read back and match; real AI answers were tried in English and Hindi, and a family message was left alone. Real WhatsApp sending was tested later that day (see above).
 - **Phone app:** typing is kept until it is saved; double taps can't send twice; marking a chat Personal asks first; the Outbox shows the question, lets you change the reply and asks "Did you send it?"; new "Not answered yet" filter; clearer wording and error messages; mistyped phone numbers are refused.
 - **Bot:** no double answers when a parent writes again quickly; stops at once if you step in, pause it or mark a chat Personal; Hindi questions after a "Hi" are answered; late messages are not answered as if new; at most 12 automatic replies an hour per person; failed messages show the reason; work is finished inside Cloudflare's 30 seconds; prices, times, percentages and links that aren't in the facts wait for approval; "stop" makes the bot go quiet; only the owner can mark someone as joined; daily limits on AI use; AI companies are asked not to store or train on messages.
 - **Privacy and security:** people who hide their number are not read or saved; the never-read list refuses lines it can't use; Disconnect also tells Meta to stop sending messages; marking a chat Personal now removes everything saved about it; stronger limits on PIN guesses; old versions of the app no longer reachable on their own addresses; page lock (Content-Security-Policy); errors are logged in Cloudflare.
