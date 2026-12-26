@@ -36,7 +36,7 @@ If this road fails, the other choices are a separate number for the bot (no app 
 ## Next steps
 
 1. The owner decides whether to become a Tech Provider. If yes: wait for the verification, register, send the App Review (texts are in [app-review.md](app-review.md)), then connect the number into a second business portfolio.
-2. Turn **Automatic sending** off, connect the number, then test with one known phone before turning it on again.
+2. Connect the number (`/connect` turns **Automatic sending** off by itself), then test with one known phone before turning it on again.
 3. Make a follow-up template in Settings > Message templates and wait for Meta's approval.
 4. Fill in "Never read these numbers" with friends and family before connecting.
 5. Check whether the WhatsApp Business greeting and away messages reach the app as messages "typed on the phone". If they do, the bot would pause for every new parent, so turn them off first.
@@ -58,7 +58,7 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 ## Log
 
 ### 25 December 2026
-- **First real WhatsApp test passed:** a test phone asked Meta's test number for the Class 9 fees and timings, and the bot answered by itself about 12 seconds later with the right facts. A question about discounts was answered with "the teacher will confirm" about 11 seconds later, and the bot then paused that chat and marked it for the owner, as intended. Still to try on WhatsApp: a personal message from a new phone, and a reply that must wait for an OK.
+- **First real WhatsApp test passed:** a test phone asked Meta's test number for the Class 9 fees and timings, and the bot answered by itself about 12 seconds later with the right facts. A question about discounts was answered with "the teacher will confirm" about 11 seconds later, and the bot then paused that chat and marked it for the owner, as intended. A dinner invitation from two phones the bot didn't know got no reply: both chats were marked personal and the text was deleted. The old test chats were removed. Still to try on WhatsApp: a reply that must wait for an OK.
 - **Meta:** the first support question was closed by Meta's AI agent and can't be reopened, so a sharper one was sent as a new question. The answer is under "Waiting for Meta".
 - **Published and checked:** 343 automatic checks passed; the live files were read back and match; real AI answers were tried in English and Hindi, and a family message was left alone. Real WhatsApp sending was tested later that day (see above).
 - **Phone app:** typing is kept until it is saved; double taps can't send twice; marking a chat Personal asks first; the Outbox shows the question, lets you change the reply and asks "Did you send it?"; new "Not answered yet" filter; clearer wording and error messages; mistyped phone numbers are refused.
