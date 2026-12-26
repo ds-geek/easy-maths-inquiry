@@ -58,5 +58,11 @@ CREATE TABLE IF NOT EXISTS wa_connection (
   token_enc TEXT NOT NULL, expires_at TEXT,
   connected_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- The 60-day key made from WA_TOKEN (Meta's test number). src is a fingerprint of WA_TOKEN, so a newly saved key is swapped again.
+CREATE TABLE IF NOT EXISTS wa_long_key (
+  id INTEGER PRIMARY KEY CHECK (id=1),
+  src TEXT NOT NULL, token_enc TEXT, expires_at TEXT, error TEXT,
+  tried_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 -- PIN tries, to stop guessing. Cleared after a correct login.
 CREATE TABLE IF NOT EXISTS login_tries (ip TEXT NOT NULL, at TEXT NOT NULL DEFAULT (datetime('now')));
