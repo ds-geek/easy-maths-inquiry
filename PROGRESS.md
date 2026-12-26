@@ -33,7 +33,7 @@ If this road fails, the other choices are a separate number for the bot (no app 
 
 - Cloudflare holds `WA_TOKEN` and `WA_PHONE_ID` for Meta's test number. To renew the token, press "Generate token" in Meta (WhatsApp > Step 1. Try it out) and replace `WA_TOKEN` in Cloudflare.
 - Meta's token lasts only a few hours, so the app swaps each newly saved `WA_TOKEN` for one that lasts about 60 days (`longKey` in `src/connect.js`). That one is stored encrypted in D1 (`wa_long_key`) and used until it ends or a new `WA_TOKEN` is saved. The Home page shows its end date. If Meta refuses the swap, the reason is in `wa_long_key.error`.
-- The token saved before 26 December 2026 has ended. Until a new one is saved, the test number can't reply.
+- The current 60-day token was made on 26 December 2026 and lasts until 23 February 2027.
 - The test account must be linked to our app once with `POST /<WhatsApp account ID>/subscribed_apps`. Without it, messages show on Meta's test page but never reach the app. This is done. `/connect` does it by itself for a real number.
 
 ## Next steps
@@ -61,7 +61,7 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 ## Log
 
 ### 26 December 2026
-- **Test number stopped replying:** Meta's temporary token had ended, so every reply failed with "Authentication Error" and waited in the Outbox. The app now makes a 60-day token by itself from the next one that is saved (see "Test number"), and says in plain words when a token has ended. 21 new checks for this; 425 automatic checks passed in total. Three old checks fail because they test rules that were changed on purpose.
+- **Test number stopped replying:** Meta's temporary token had ended, so every reply failed with "Authentication Error" and waited in the Outbox. The app now makes a 60-day token by itself from the next one that is saved (see "Test number"), and says in plain words when a token has ended. The first real swap worked the same day. 21 new checks for this; 425 automatic checks passed in total. Three old checks fail because they test rules that were changed on purpose.
 
 ### 25 December 2026
 - **First real WhatsApp test passed:** a test phone asked Meta's test number for the Class 9 fees and timings, and the bot answered by itself about 12 seconds later with the right facts. A question about discounts was answered with "the teacher will confirm" about 11 seconds later, and the bot then paused that chat and marked it for the owner, as intended. A dinner invitation from two phones the bot didn't know got no reply: both chats were marked personal and the text was deleted. The old test chats were removed. When one of those phones then asked about Class 10 timings, the reply waited in the Outbox, went out after the owner tapped Send, and the chat became a parent's chat. The bot also asked for the child's class although the message already named it; fixed the same day (next line).
