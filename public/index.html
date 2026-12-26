@@ -33,6 +33,12 @@
  #toast{position:fixed;left:16px;right:16px;top:calc(8px + env(safe-area-inset-top));max-width:520px;margin:auto;background:#111;color:#fff;padding:12px 16px;border-radius:10px;z-index:3} #toast.bad{background:#991b1b}
  summary,.tap{padding:12px 0;display:inline-block;cursor:pointer} .ask{background:#f3f4f6;border-radius:10px;padding:8px 10px;margin:6px 0;white-space:pre-wrap}
  dialog{border:0;border-radius:14px;padding:18px;width:min(92vw,420px)} dialog::backdrop{background:#0008}
+ main.wide{max-width:1280px} #msgs{max-height:48vh;overflow:auto} .clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.chips button{width:auto;margin:0;padding:9px 13px;border-radius:99px;background:#fff;color:#111;border:1px solid #ccd}.chips .on{background:var(--b);color:#fff;border-color:var(--b)}
+ .col h4{margin:10px 2px 8px}.col h4 .tag{margin:0;font-size:14px}.lead select,.lead button{margin-bottom:0}
+ #toast button{width:auto;display:inline-block;margin:0 0 0 12px;padding:6px 14px;background:#fff;color:#111}
+ @media(max-width:899px){.col.off{display:none}}
+ @media(min-width:900px){.chips{display:none}.board{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:start}.col{background:#e9edf5;border-radius:12px;padding:8px;min-height:50vh}.col.over{outline:3px solid var(--b)}.lead{cursor:grab}.lead .row{display:block}}
  [hidden]{display:none!important}
 </style></head><body>
 <header><b>Easy Maths</b><span id="botState" class="tag" hidden></span></header>
@@ -41,16 +47,17 @@
 <div id="toast" role="status" hidden></div>
 <dialog id="ask"><b>Did you send it in WhatsApp?</b><p class="meta" id="askWho"></p><div class="row"><button class="green" onclick="sentAnswer(true)">Yes, sent</button><button class="white" onclick="sentAnswer(false)">Not yet</button></div></dialog>
 <script>
-const TABS = { home: "Home", chats: "Chats", outbox: "Outbox", add: "+ Lead", settings: "Settings" };
+const TABS = { home: "Home", chats: "Chats", leads: "Leads", outbox: "Outbox", settings: "Settings" };
 const STAGES = { new: "New", interested: "Interested", demo: "Demo", joined: "Joined", lost: "Lost" };
+const NEXT = { new: "interested", interested: "demo", demo: "joined" };
 const KINDS = { unknown: "Not sure yet", business: "Parent", personal: "Personal" };
-const FILTERS = { all: "All chats", attention: "Chats that need you", unanswered: "Not answered yet", business: "Parents", joined: "Joined", personal: "Personal" };
+const FILTERS = { all: "All chats", attention: "Chats that need you", unanswered: "Not answered yet", business: "Parents", unknown: "Not sure yet", personal: "Personal" };
 const $ = id => document.getElementById(id), view = $("view"), nav = $("nav");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const when = t => new Date(t.replace(" ", "T") + "Z").toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 const options = (o, cur) => Object.entries(o).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("");
 let S = null, OB = [], rows = [], toastT;
-let fresh = true, editing = 0;
+let editing = 0, back = "chats"; // back = where "←" in a chat goes
 delete localStorage.pin; // older versions kept the PIN itself on the phone
 const day = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
 // Technical errors in plain words.
@@ -69,7 +76,11 @@ function restore(tab) {
 }
 view.addEventListener("input", e => { const k = e.target.id || e.target.name; if (k && k !== "q" && k !== "pin" && e.target.form?.id !== "t") keep({ ...typed(), [k]: e.target.value }); });
 
-function toast(t, bad) { const e = $("toast"); e.textContent = t; e.className = bad ? "bad" : ""; e.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad ? 7000 : 2500); }
+function toast(t, bad, undo) {
+  const e = $("toast"); e.textContent = t; e.className = bad ? "bad" : ""; e.hidden = false;
+  if (undo) { const b = document.createElement("button"); b.textContent = "Undo"; b.onclick = undo; e.append(b); }
+  clearTimeout(toastT); toastT = setTimeout(() => e.hidden = true, bad || undo ? 7000 : 2500);
+}
 async function api(path, method = "GET", body) {
   let r, d;
   try { r = await fetch(path, { method, headers: { "content-type": "application/json", "x-pass": localStorage.pass || "" }, body: body ? JSON.stringify(body) : undefined }); }
@@ -94,18 +105,19 @@ async function render() {
   const here = location.hash.slice(1) || "home", [tab, id] = here.split("/");
   nav.hidden = !localStorage.pass; $("botState").hidden = !localStorage.pass || !S;
   if (!localStorage.pass) return loginScreen();
+  if (tab === "chats" || tab === "leads") back = tab;
   drawNav(tab);
   try {
     const html = await (V[tab] || V.home)(id);
     if ((location.hash.slice(1) || "home") !== here || !localStorage.pass) return; // you moved on while it was loading
-    view.innerHTML = html; restore(tab); After[tab]?.(id);
+    view.className = tab === "leads" ? "wide" : ""; view.innerHTML = html; restore(tab); After[tab]?.(id);
   } catch (e) {
     if (!localStorage.pass) return toast(e.message, true);
     view.innerHTML = `<div class="card warn">${esc(e.message)}<button onclick="render()">Try again</button></div>`;
   }
 }
 function drawNav(tab) {
-  nav.innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === tab || (tab === "chat" && k === "chats") ? "on" : ""}" onclick="${k === "chats" ? "localStorage.filter='all';" : ""}go('${k}')">${v}${k === "outbox" && S?.outbox ? `<i>${S.outbox}</i>` : k === "chats" && S?.attention ? `<i>${S.attention}</i>` : ""}</button>`).join("");
+  nav.innerHTML = Object.entries(TABS).map(([k, v]) => `<button class="${k === (tab === "chat" ? back : tab === "add" ? "leads" : tab) ? "on" : ""}" onclick="${k === "chats" ? "localStorage.filter='all';" : ""}go('${k}')">${v}${k === "outbox" && S?.outbox ? `<i>${S.outbox}</i>` : k === "chats" && S?.attention ? `<i>${S.attention}</i>` : ""}</button>`).join("");
 }
 async function stats() {
   S = await api("/api/stats");
@@ -137,7 +149,7 @@ const V = {
       sw("auto_followups", st.auto_followups === "1", "Follow-ups", st.bot_enabled !== "1" ? "Stopped while the bot is paused" : `Reminds quiet parents every ${esc(st.followup_days)} days, at most ${esc(st.max_followups)} times`, "Pause", "Turn on") +
       (S.wa ? sw("auto_send", st.auto_send === "1", "Automatic sending", "Connected: " + esc(S.wa) + (S.wa_until ? ", reconnect before " + day(S.wa_until) : ""), "Turn off", "Turn on")
         : S.wa_broken ? "" : `<div class="card toggle"><span><b>Automatic sending</b><br><span class="meta">Not connected yet. For now, you send each reply yourself from the Outbox.</span></span><button onclick="location.href='/connect'">Connect</button></div>`) +
-     `<h4>Admissions</h4><div class="grid">${Object.entries(STAGES).map(([s, l]) => `<div class="stat"><b>${n(s)}</b>${l}</div>`).join("")}</div>
+     `<h4>Leads</h4><div class="grid">${Object.entries(STAGES).map(([s, l]) => `<div class="stat click" onclick="localStorage.stage='${s}';go('leads')"><b>${n(s)}</b>${l} ›</div>`).join("")}</div>
       <p class="meta">Joined in the last 30 days: ${S.joined_30d}</p>`;
   },
   async chats() {
@@ -145,19 +157,25 @@ const V = {
     rows = await api("/api/contacts?filter=" + f);
     return `<div class="row"><select aria-label="Show" onchange="localStorage.filter=this.value;render()">${options(FILTERS, f)}</select><input id="q" type="search" aria-label="Search name or number" placeholder="Search name or number" oninput="list()"></div><div id="list"></div>`;
   },
+  async leads() {
+    let unsorted; [rows, unsorted] = await Promise.all([api("/api/contacts?filter=business"), api("/api/contacts?filter=unknown")]);
+    return `<div class="row"><input id="q" type="search" aria-label="Search name, class or number" placeholder="Search name or class" oninput="board()"><button style="flex:none;width:auto" onclick="go('add')">+ Add lead</button></div>
+     ${unsorted.length ? `<div class="card warn click" onclick="localStorage.filter='unknown';go('chats')"><b>${unsorted.length} ${unsorted.length === 1 ? "person isn't" : "people aren't"} sorted yet ›</b><div class="meta">Open the chat and choose “Parent” to see them here.</div></div>` : ""}
+     <div class="chips" id="chips"></div><div class="board" id="list"></div>`;
+  },
   async chat(id) {
     const { contact: c, messages, events } = await api("/api/contacts/" + +id);
-    return `<button class="white" onclick="location.replace('#chats')">← Chats</button>
+    return `<button class="white" onclick="location.replace('#${back}')">← ${TABS[back]}</button>
      <div class="card"><b>${esc(c.name || "No name")}</b> <a class="tap" href="tel:+${esc(c.phone)}">+${esc(c.phone)}</a>
       ${c.summary ? `<div class="meta">${esc(c.summary)}</div>` : ""}
+      <div class="row"><label>Who is this?<select onchange="setKind(${c.id},this)">${options(KINDS, c.kind)}</select></label>
+       ${c.kind === "business" ? `<label>Stage<select onchange="upd(${c.id},{stage:this.value},'Saved')">${options(STAGES, c.stage)}</select></label>` : ""}</div>
       ${c.bot_paused ? `<p>You are handling this chat. The bot is quiet.</p><button class="green" onclick="upd(${c.id},{bot_paused:0},'The bot is back on for this chat')">▶ Let the bot handle it again</button>`
         : `<button class="grey" onclick="upd(${c.id},{bot_paused:1},'You have taken over this chat')">⏸ I'll handle this chat myself</button>`}</div>
-     <div class="card">${messages.map(m => `<div class="bubble ${m.direction}${m.direction === "out" && m.status !== "sent" ? " wait" : ""}">${esc(m.body)}<div class="meta">${{ parent: "Them", agent: "Bot", admin: "You", auto: "Follow-up" }[m.author] || ""} · ${when(m.created_at)}${m.direction === "out" ? " · " + ({ sent: "sent", queued: "waiting in Outbox", failed: "not sent", sending: "sending" }[m.status] || "") : ""}</div>${m.direction === "out" && ["queued", "failed"].includes(m.status) ? `<a class="btn green" href="https://wa.me/${c.phone}?text=${encodeURIComponent(m.body)}" target="_blank" rel="noopener" onclick="opened(${m.id},${esc(JSON.stringify(c.name || "+" + c.phone))})">Open WhatsApp</a><button onclick="ob(${m.id},'sent','Marked as sent')">I sent it ✓</button>` : ""}</div>`).join("") || '<p class="meta">No messages yet.</p>'}
+     <div class="card"><div id="msgs">${messages.map(m => `<div class="bubble ${m.direction}${m.direction === "out" && m.status !== "sent" ? " wait" : ""}">${esc(m.body)}<div class="meta">${{ parent: "Them", agent: "Bot", admin: "You", auto: "Follow-up" }[m.author] || ""} · ${when(m.created_at)}${m.direction === "out" ? " · " + ({ sent: "sent", queued: "waiting in Outbox", failed: "not sent", sending: "sending" }[m.status] || "") : ""}</div>${m.direction === "out" && ["queued", "failed"].includes(m.status) ? `<a class="btn green" href="https://wa.me/${c.phone}?text=${encodeURIComponent(m.body)}" target="_blank" rel="noopener" onclick="opened(${m.id},${esc(JSON.stringify(c.name || "+" + c.phone))})">Open WhatsApp</a><button onclick="ob(${m.id},'sent','Marked as sent')">I sent it ✓</button>` : ""}</div>`).join("") || '<p class="meta">No messages yet.</p>'}</div>
       <textarea id="txt" placeholder="Type your reply" aria-label="Your reply"></textarea>
       <div class="row"><button onclick="sendMsg(${c.id})">Send</button><button class="white" onclick="agentNow(${c.id})">Let the bot reply</button></div></div>
      <div class="card"><b>Details</b>
-      <div class="row"><label>Who is this?<select onchange="setKind(${c.id},this)">${options(KINDS, c.kind)}</select></label>
-       <label>Stage<select onchange="upd(${c.id},{stage:this.value},'Saved')">${options(STAGES, c.stage)}</select></label></div>
       <div class="row"><label>Name<input id="nm" value="${esc(c.name)}"></label><label>Child<input id="cn" value="${esc(c.child_name)}"></label></div>
       <div class="row"><label>Class<input id="cl" value="${esc(c.class)}"></label><label>Joining date<input id="jd" value="${esc(c.joining_date)}"></label></div>
       <label>Fee ₹<input id="fee" type="number" inputmode="numeric" min="0" step="1" value="${c.fee_amount ?? ""}"></label>
@@ -183,7 +201,7 @@ const V = {
       <div class="row"><button onclick="ob(${m.id},'sent','Marked as sent')">I sent it ✓</button><button class="grey" onclick="ob(${m.id},'discard','Removed')">Don't send</button></div></div>`).join("");
   },
   async add() {
-    return `<form class="card" id="f"><b>New lead (visit or phone call)</b>
+    return `<button class="white" onclick="go('leads')">← Leads</button><form class="card" id="f"><b>New lead (visit or phone call)</b>
       <label>Parent's name<input name="name"></label><label>Parent's phone (start with + outside India)<input name="phone" type="tel" required></label>
       <div class="row"><label>Child's name<input name="child_name"></label><label>Class<input name="class"></label></div>
       <label>Welcome message (leave empty for none)<textarea name="welcome">Namaste! Thank you for your inquiry at Easy Maths. Reply here anytime for fees, timings or any questions.</textarea></label>
@@ -205,7 +223,14 @@ const V = {
 };
 const After = {
   chats: () => list(),
-  chat() { if (fresh && view.querySelectorAll(".bubble").length > 2) $("txt").scrollIntoView({ block: "center" }); fresh = false; }, // newest message first
+  leads() { // on a computer, cards can also be dragged to another column
+    board(); const l = $("list"), col = e => e.target.closest?.(".col"), mark = c => l.querySelectorAll(".col").forEach(x => x.classList.toggle("over", x === c));
+    l.ondragstart = e => { const c = e.target.closest?.(".lead"); if (c) e.dataTransfer.setData("text/plain", c.dataset.id); };
+    l.ondragover = e => { if (col(e)) e.preventDefault(); mark(col(e)); };
+    l.ondragend = () => mark();
+    l.ondrop = e => { e.preventDefault(); const id = +e.dataTransfer.getData("text/plain"); if (col(e) && rows.some(c => c.id === id)) move(id, col(e).dataset.stage); };
+  },
+  chat() { $("msgs").scrollTop = $("msgs").scrollHeight; }, // newest message first
   add: () => $("f").onsubmit = e => { e.preventDefault(); const b = Object.fromEntries(new FormData(e.target)); act(async () => { const r = await api("/api/contacts", "POST", b); keep({}); location.replace("#chat/" + r.id); }, "Lead added"); },
   settings() {
     $("f").onsubmit = e => { e.preventDefault(); act(() => api("/api/settings", "PUT", { knowledge: $("kb").value, followup_text: $("ft").value, followup_days: $("fd").value, max_followups: $("mf").value, ignore_numbers: $("ig").value }).then(() => { keep({}); return render(); }), "Saved"); };
@@ -213,13 +238,39 @@ const After = {
       act(async () => { try { const r = await api("/api/simulate", "POST", { ...b, knowledge: $("kb").value }); $("out").innerHTML = r.reply ? `<div class="bubble out">${esc(r.reply)}</div><div class="meta">${r.would_wait ? "The bot would ask for your OK before sending this." : "With automatic sending on, this would go out by itself."}</div>` : `<p class="meta">No reply. ${esc(r.reason || "")}</p>`; } catch (x) { $("out").textContent = ""; throw x; } }); };
   },
 };
+const cls = v => /^\d/.test(v) ? "Class " + v : v || "";
+const lastAt = c => when([c.last_in_at, c.last_out_at, c.last_in_at || c.last_out_at ? "" : c.created_at].filter(Boolean).sort().pop());
+function found() {
+  const q = $("q").value.trim().toLowerCase(), digits = /[a-z]/.test(q) ? "" : q.replace(/\D/g, "");
+  return rows.filter(c => !q || [c.name, c.child_name, cls(c.class)].some(v => (v || "").toLowerCase().includes(q)) || (digits && c.phone.includes(digits)));
+}
+// Leads: one stage at a time on a phone, all stages side by side on a computer.
+const leadCard = c => `<div class="card lead" draggable="true" data-id="${c.id}"><div class="click" onclick="go('chat/${c.id}')">
+    <b>${esc(c.name || "+" + c.phone)}</b>${c.needs_attention ? '<span class="dot" title="Needs you"></span>' : ""}${c.bot_paused ? '<span class="tag">you are handling</span>' : ""}
+    <div>${esc([c.child_name, cls(c.class)].filter(Boolean).join(", ") || "Child and class not known yet")}</div>
+    ${c.joining_date ? `<div class="meta">Joining: ${esc(c.joining_date)}</div>` : ""}${c.stage === "joined" || c.fee_amount != null ? `<div class="meta">${c.fee_amount != null ? "Fee: ₹" + c.fee_amount.toLocaleString("en-IN") : "Fee not entered yet"}</div>` : ""}
+    <div class="meta clip">${esc(c.summary || c.last_msg || "")}</div><div class="meta">${c.last_in_at || c.last_out_at ? "Last message" : "Added"}: ${lastAt(c)}</div></div>
+    <div class="row"><select aria-label="Stage of ${esc(c.name || "+" + c.phone)}" onchange="move(${c.id},this.value)">${options(STAGES, c.stage)}</select>${NEXT[c.stage] ? `<button onclick="move(${c.id},'${NEXT[c.stage]}')">→ ${STAGES[NEXT[c.stage]]}</button>` : ""}</div></div>`;
+function board() {
+  const hit = found(), pick = STAGES[localStorage.stage] ? localStorage.stage : "all", of = s => hit.filter(c => c.stage === s);
+  $("chips").innerHTML = Object.entries({ all: "All", ...STAGES }).map(([k, v]) => `<button class="${k === pick ? "on" : ""}" aria-pressed="${k === pick}" onclick="localStorage.stage='${k}';board()">${v} ${k === "all" ? hit.length : of(k).length}</button>`).join("");
+  $("list").innerHTML = !hit.length ? `<div class="card" style="grid-column:1/-1">${rows.length ? "Nobody found with that name, class or number." : "No leads yet. Parents who ask about classes appear here by themselves."}</div>`
+    : Object.entries(STAGES).map(([s, l]) => `<section class="col${pick === "all" ? (of(s).length ? "" : " off") : pick === s ? "" : " off"}" data-stage="${s}"><h4><span class="tag ${s}">${l}</span> ${of(s).length}</h4>${of(s).map(leadCard).join("") || '<p class="meta">Nobody here right now.</p>'}</section>`).join("");
+}
+async function move(id, to, c = rows.find(x => x.id === id), undoing) {
+  const from = c.stage;
+  if (to !== from && await act(() => api("/api/contacts/" + id, "PATCH", { stage: to }))) {
+    for (const x of [c, ...rows.filter(r => r.id === id)]) x.stage = to;
+    toast(`${c.name || "+" + c.phone} is now in ${STAGES[to]}`, false, undoing ? null : () => move(id, from, c, true));
+  }
+  if (location.hash === "#leads") board(); else render(); // also puts the old choice back if it was not saved
+}
 function list() {
-  const q = $("q").value.trim().toLowerCase(), digits = q.replace(/\D/g, "");
-  const hit = rows.filter(c => !q || [c.name, c.child_name].some(v => (v || "").toLowerCase().includes(q)) || (digits && c.phone.includes(digits)));
+  const q = $("q").value.trim(), hit = found();
   $("list").innerHTML = hit.map(c => `<div class="card click" onclick="go('chat/${c.id}')">
     <b>${esc(c.name || "+" + c.phone)}</b>${c.needs_attention ? '<span class="dot" title="Needs you"></span>' : ""}
     <span class="tag ${c.kind}">${KINDS[c.kind]}</span>${c.kind === "business" ? `<span class="tag ${c.stage}">${STAGES[c.stage]}</span>` : ""}${c.bot_paused ? '<span class="tag">you are handling</span>' : ""}
-    <div class="meta">${when([c.last_in_at, c.last_out_at, c.last_in_at || c.last_out_at ? "" : c.created_at].filter(Boolean).sort().pop())} ·${esc(c.child_name ? `${c.child_name}, Class ${c.class || "?"} · ` : "")}${esc((c.last_msg || "").slice(0, 80))}</div></div>`).join("") || `<div class="card">${q ? "Nobody found with that name or number." : "No chats here."}${(localStorage.filter || "all") !== "all" ? `<button class="white" onclick="localStorage.filter='all';render()">Show all chats</button>` : ""}</div>`;
+    <div class="meta">${[lastAt(c), esc([c.child_name, cls(c.class)].filter(Boolean).join(", ")), esc((c.last_msg || "").slice(0, 80))].filter(Boolean).join(" · ")}</div></div>`).join("") || `<div class="card">${q ? "Nobody found with that name or number." : "No chats here."}${(localStorage.filter || "all") !== "all" ? `<button class="white" onclick="localStorage.filter='all';render()">Show all chats</button>` : ""}</div>`;
 }
 function eventText(e) {
   let d = {}; try { d = JSON.parse(e.data) || {}; } catch {}
@@ -272,10 +323,10 @@ function askSent() {
 function sentAnswer(yes) { const { id } = JSON.parse(sessionStorage.opened); delete sessionStorage.opened; $("ask").close(); if (yes) ob(id, "sent", "Marked as sent"); }
 async function erase(id, ignore) {
   if (!confirm(ignore ? "Delete what the app saved about this person and never read this number again? This can't be undone." : "Delete everything the app saved about this person? This can't be undone.")) return;
-  if (await act(() => api("/api/contacts/" + id, "DELETE", { ignore }), "Deleted")) { keep({}); location.replace("#chats"); }
+  if (await act(() => api("/api/contacts/" + id, "DELETE", { ignore }), "Deleted")) { keep({}); location.replace("#" + back); }
 }
 async function copy(t) { try { await navigator.clipboard.writeText(t); toast("Copied"); } catch { toast("Could not copy. Press and hold the message to copy it.", true); } }
-addEventListener("hashchange", () => { scrollTo(0, 0); fresh = true; editing = 0; if (localStorage.pass) view.innerHTML = '<p class="meta">Loading…</p>'; render(); });
+addEventListener("hashchange", () => { scrollTo(0, 0); editing = 0; if (localStorage.pass) view.innerHTML = '<p class="meta">Loading…</p>'; render(); });
 // Coming back to the app: show what is new, but never wipe something you are typing.
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
