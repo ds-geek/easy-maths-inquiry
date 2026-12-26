@@ -184,6 +184,7 @@ export async function respond(env, c, s, { hold = false, byAdmin = false, test =
     }
   }
   const a = await agentReply(env, { knowledge: s.knowledge, contact: c, history, className: env.CLASS_NAME });
+  let stage = c.stage;
 
   if (!byAdmin && !test) { // the AI takes a few seconds: check that nothing changed meanwhile
     const [now, cur, later] = await Promise.all([contactById(env, c.id), settings(env), env.DB.prepare(
@@ -193,13 +194,15 @@ export async function respond(env, c, s, { hold = false, byAdmin = false, test =
     if (later) return { replied: false, reason: "answered together with their next message, or by you" };
     if (cur.bot_enabled !== "1") { await flag(env, c.id); return { replied: false, reason: "bot disabled" }; }
     if (cur.auto_send !== "1") hold = true; // you turned automatic sending off a moment ago
+    stage = now.stage; // you may have moved the lead meanwhile
   }
   if (a.stage === "joined") { a.stage = null; a.handoff = true; } // only you can confirm that someone has joined
   const upd = {};
   for (const k of ["child_name", "class", "joining_date"]) { const v = field(a[k]); if (v && v !== c[k]) upd[k] = v; }
-  if (["interested", "demo", "lost"].includes(a.stage) && a.stage !== c.stage && c.stage !== "joined") { // only you can move someone out of "joined"
+  // The bot only moves a lead forward or to "lost", so it can't undo a stage you chose. Someone lost may come back; only you can move someone out of "joined".
+  if (["interested", "demo", "lost"].includes(a.stage) && a.stage !== stage && stage !== "joined" && (stage === "lost" || STAGES.indexOf(a.stage) > STAGES.indexOf(stage))) {
     upd.stage = a.stage;
-    await logEvent(env, c.id, "stage", { from: c.stage, to: a.stage, by: "agent" });
+    await logEvent(env, c.id, "stage", { from: stage, to: a.stage, by: "agent" });
   }
   if (field(a.summary)) upd.summary = String(a.summary).slice(0, 500);
   if (a.handoff === true || a.handoff === "true") {

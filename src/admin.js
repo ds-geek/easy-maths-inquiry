@@ -73,11 +73,11 @@ export async function adminApi(req, env, path) {
   }
   if (path === "/api/contacts" && M === "GET") {
     const f = new URL(req.url).searchParams.get("filter");
-    const where = { business: "kind='business'", personal: "kind='personal'", attention: "needs_attention=1", joined: "stage='joined'",
+    const where = { business: "kind='business'", personal: "kind='personal'", attention: "needs_attention=1", unknown: "kind='unknown'",
       unanswered: `(kind='business' OR (kind='unknown' AND bot_paused=0)) AND (SELECT direction FROM messages WHERE contact_id=c.id AND status IN ('received','sent') ORDER BY id DESC LIMIT 1)='in'` }[f] || "1=1";
     const { results } = await env.DB.prepare(
       `SELECT c.*, (SELECT body FROM messages WHERE contact_id=c.id AND status!='discarded' ORDER BY id DESC LIMIT 1) last_msg
-       FROM contacts c WHERE ${where} ORDER BY MAX(COALESCE(last_in_at,created_at), COALESCE(last_out_at,created_at)) DESC LIMIT 300`).all();
+       FROM contacts c WHERE ${where} ORDER BY MAX(COALESCE(last_in_at,created_at), COALESCE(last_out_at,created_at)) DESC LIMIT ${f === "business" ? 1000 : 300}`).all();
     return json(results);
   }
   if (path === "/api/contacts" && M === "POST") { // manual inquiry entry (walk-in / phone call)
@@ -112,7 +112,8 @@ export async function adminApi(req, env, path) {
       for (const k of ["bot_paused", "needs_attention"]) if (k in body) body[k] = +body[k] ? 1 : 0;
       await env.DB.prepare(`UPDATE contacts SET ${keys.map((k) => `${k}=?`).join(",")} WHERE id=?`).bind(...keys.map((k) => body[k] ?? null), id).run();
       if (body.kind === "personal" && old.kind !== "personal") await forgetTexts(env, id); // personal texts are not kept
-      if (body.bot_paused === 0 && old.bot_paused) // don't nudge someone the moment you hand the chat back
+      const over = (s) => ["joined", "lost"].includes(s);
+      if ((body.bot_paused === 0 && old.bot_paused) || (body.stage && over(old.stage) && !over(body.stage))) // don't nudge someone the moment you hand the chat back or reopen the lead
         await env.DB.prepare("UPDATE contacts SET next_followup_at=? WHERE id=?").bind(addDays(followupDays(await settings(env))), id).run();
       for (const k of keys) if (String(old[k] ?? "") !== String(body[k] ?? ""))
         await logEvent(env, id, k === "stage" ? "stage" : k === "fee_amount" ? "payment" : k === "bot_paused" ? (body[k] ? "paused" : "resumed") : "edit",
