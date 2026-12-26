@@ -20,6 +20,27 @@ async function open(env, sealed) {
 
 export const connection = (env) => env.DB.prepare("SELECT * FROM wa_connection WHERE id=1").first();
 
+// WA_TOKEN holds the key for Meta's test number, which stops after a few hours. Every newly saved key is swapped once
+// for one that lasts about 60 days. That one is stored encrypted, like the connected number's token, and is never returned by any API.
+async function longKey(env) {
+  const src = b64(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(env.WA_TOKEN)))); // tells a new key from an old one
+  const k = await env.DB.prepare("SELECT *, tried_at > datetime('now','-10 minutes') AS recent FROM wa_long_key WHERE id=1").first();
+  if (k?.src === src && k.token_enc) return { token: await open(env, k.token_enc), until: k.expires_at };
+  if (k?.src === src && (k.error !== "no answer" || k.recent)) return null; // Meta refused this key: only a new one helps
+  const ask = (path, token) => fetch(`${GRAPH}/${path}`, { signal: AbortSignal.timeout(6000), headers: token ? { authorization: `Bearer ${token}` } : {} }).then((r) => r.json());
+  let token = null, until = null, error = null;
+  try {
+    const t = await ask(`oauth/access_token?${new URLSearchParams({ grant_type: "fb_exchange_token", client_id: appId(env), client_secret: env.WA_APP_SECRET, fb_exchange_token: env.WA_TOKEN })}`);
+    const seen = t.access_token && await ask(`${env.WA_PHONE_ID}?fields=id`, t.access_token); // use it only if it really works
+    if (seen?.id) { token = t.access_token; until = t.expires_in ? new Date(Date.now() + t.expires_in * 1000).toISOString().slice(0, 10) : null; }
+    else error = String((seen || t).error?.message || "Meta refused it").replaceAll(env.WA_TOKEN, "…").slice(0, 200);
+  } catch { error = "no answer"; }
+  await env.DB.prepare("INSERT OR REPLACE INTO wa_long_key (id, src, token_enc, expires_at, error) VALUES (1,?,?,?,?)")
+    .bind(src, token && await seal(env, token), until, error).run();
+  if (error !== "no answer") await logEvent(env, null, "whatsapp_key", token ? { swapped: true, until } : { swapped: false, error });
+  return token && { token, until };
+}
+
 // env plus the connected number, its token and the "Automatic sending" switch.
 export async function withWa(env) {
   const [c, a] = await Promise.all([connection(env), env.DB.prepare("SELECT value FROM settings WHERE key='auto_send'").first()]);
@@ -27,6 +48,9 @@ export async function withWa(env) {
   if (c) {
     out.WA_PHONE_ID = c.phone_id;
     out.WA_TOKEN = env.WA_APP_SECRET ? await open(env, c.token_enc).catch(() => undefined) : undefined;
+  } else if (env.WA_TOKEN && env.WA_PHONE_ID && env.WA_APP_SECRET) {
+    const k = await longKey(env).catch((e) => console.error(e)); // if the swap fails, the saved key is used as it is
+    if (k) { out.WA_TOKEN = k.token; out.WA_KEY_UNTIL = k.until; }
   }
   return out;
 }

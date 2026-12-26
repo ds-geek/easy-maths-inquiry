@@ -43,7 +43,7 @@ export async function adminApi(req, env, path) {
     const wa = await connection(env);
     return json({
       settings: await settings(env), channel: channelOf(env), stages,
-      wa: !env.WA_TOKEN ? null : wa ? wa.display_phone : env.WA_PHONE_ID ? "Meta test number" : null, wa_until: wa?.expires_at ?? null,
+      wa: !env.WA_TOKEN ? null : wa ? wa.display_phone : env.WA_PHONE_ID ? "Meta test number" : null, wa_until: wa?.expires_at ?? env.WA_KEY_UNTIL ?? null, wa_test: !wa,
       wa_broken: !!wa && !env.WA_TOKEN,
       wa_days_left: wa?.expires_at ? Math.floor((Date.parse(wa.expires_at) - Date.now()) / 864e5) : null,
       attention: (await q("SELECT COUNT(*) n FROM contacts WHERE needs_attention=1")).n,

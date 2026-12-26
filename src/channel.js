@@ -51,6 +51,7 @@ export async function push(env, contact, id, body, author) {
       body: JSON.stringify({ messaging_product: "whatsapp", to: contact.phone, ...payload }),
     });
     d = await r.json().catch(() => ({})); ok = r.ok;
+    if (r.status === 401) d = { error: { message: "the key from Meta has ended, so a new one is needed" } }; // Meta only says "Authentication Error"
   } catch (e) { d = { error: { message: e.name === "TimeoutError" ? "no answer in time, so it may have been delivered: check the chat on your phone before sending it again" : String(e.message || e) } }; }
   await done(ok ? "sent" : "failed", d.messages?.[0]?.id ?? null);
   if (ok && tpl?.body) // the chat must show what the parent really received, not the Settings text
