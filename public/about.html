@@ -1,18 +1,136 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Easy Maths: maths coaching by Sonia Vij</title>
-<meta name="description" content="Easy Maths is a maths coaching class taught by Sonia Vij, for Classes 8 to 10.">
-<link rel="icon" href="/icon-192.png">
-<style>body{font-family:system-ui,sans-serif;line-height:1.6;color:#111;margin:0;background:#f5f7fb}header{background:#1d4ed8;color:#fff;padding:36px 16px;text-align:center}header img{width:88px;height:88px;border-radius:20px;border:2px solid #fff}h1{margin:12px 0 0;font-size:34px}header p{margin:4px 0 0;font-size:18px}main{max-width:640px;margin:0 auto;padding:20px 16px}section{background:#fff;border-radius:12px;padding:6px 20px 18px;margin-bottom:14px}h2{font-size:20px;margin:14px 0 4px}p{margin:6px 0}a{color:#1d4ed8;overflow-wrap:anywhere}.btn{display:inline-block;background:#15803d;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;margin-top:10px}footer{text-align:center;color:#5b6472;padding:4px 16px 28px;font-size:14px}</style>
+<title>Easy Maths by Sonia Vij: maths coaching for Classes 8 to 10</title>
+<meta name="description" content="Maths coaching by Sonia Vij for Classes 8, 9 and 10, in batches of only 10 students. See the batch timings, fees and how to join.">
+<meta name="theme-color" content="#1d4ed8">
+<meta property="og:type" content="website"><meta property="og:url" content="{{ORIGIN}}/about">
+<meta property="og:title" content="Easy Maths by Sonia Vij"><meta property="og:description" content="Maths coaching for Classes 8, 9 and 10, in batches of only 10 students. Timings, fees and how to join.">
+<meta property="og:image" content="{{ORIGIN}}/icon-512.png">
+<link rel="icon" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-192.png">
+<style>
+:root{color-scheme:light;--blue:#1d4ed8;--ink:#10204b;--sun:#ffd43b;--coral:#ff8a65;--sky:#cfe2ff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font:17px/1.55 "Avenir Next","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+h1{font-size:clamp(36px,5.4vw,60px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(28px,3.6vw,40px);line-height:1.1;letter-spacing:-.015em;font-weight:800;text-wrap:balance}
+h3{font-size:19px;line-height:1.3;font-weight:700;text-wrap:balance}
+a{color:inherit;overflow-wrap:anywhere}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:6px}
+.band{padding:clamp(44px,6vw,84px) max(5vw,18px,calc(50% - 560px))}
+.lead{margin-top:12px;max-width:62ch}
+.btn{display:inline-flex;align-items:center;min-height:50px;padding:10px 24px;border-radius:999px;font-weight:700;text-decoration:none;background:var(--ink);color:#fff}
+.btn:hover{background:#1b3170}
+.blue{background-color:var(--blue);color:#fff;background-image:linear-gradient(#ffffff14 1px,#0000 1px),linear-gradient(90deg,#ffffff14 1px,#0000 1px);background-size:40px 40px}
+.blue a:focus-visible{outline-color:var(--sun)}
+.blue .btn{background:var(--sun);color:var(--ink)}.blue .btn:hover{background:#ffe27a}
+.blue .btn.line{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}.blue .btn.line:hover{background:#ffffff26}
+.top{padding-block:14px 0}
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 24px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px;text-decoration:none}
+.brand img{width:44px;height:44px;border-radius:12px;border:2px solid #fff}
+nav{display:flex;flex-wrap:wrap;gap:0 22px}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600}nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center;padding-block:clamp(28px,4vw,56px) clamp(44px,6vw,80px)}
+.hero p{font-size:clamp(18px,1.7vw,21px);margin-top:18px;max-width:34em}
+.hero svg{display:block;width:100%;height:auto;max-height:560px}
+.go{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}
+.hero .open{font-size:16px;margin-top:22px}.open b{white-space:nowrap}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+.facts dt{font-size:clamp(56px,8vw,92px);line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--blue)}
+.facts dd{margin-top:6px;max-width:22em}
+.top2{padding-top:0}
+table{border-collapse:separate;border-spacing:6px;margin:26px -6px 0;table-layout:fixed;width:calc(100% + 12px)}
+th{text-align:left;font-weight:700}
+.week tr>:first-child{width:clamp(46px,12vw,120px);padding-left:0}
+.week thead th+th{padding:0 clamp(8px,1.4vw,18px) 4px}.week thead th{padding:0 0 4px;font-size:clamp(14px,1.5vw,17px)}
+.week td{padding:clamp(9px,1.1vw,14px) clamp(8px,1.4vw,18px);border-radius:10px;line-height:1.3;font-size:clamp(14px,1.5vw,17px);vertical-align:top}
+.week td b{display:block}
+.c8{background:var(--sun)}.c9{background:var(--sky)}.c10{background:#ffc3ae}.ex{box-shadow:inset 0 0 0 2px #10204b2e}
+.sun{background:var(--sun)}
+.fees{border-spacing:0;margin-inline:0;width:100%;font-variant-numeric:tabular-nums}
+.fees th,.fees td{padding:14px 8px 14px 0;border-top:2px solid #10204b33;font-size:clamp(15px,2vw,21px);text-align:right}
+.fees thead th{border:0;font-size:clamp(14px,1.5vw,17px);padding-block:0 8px;vertical-align:bottom}
+.fees th:first-child{text-align:left}.fees tr>:last-child{padding-right:0;font-weight:800}
+.note{margin-top:20px;max-width:62ch}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(32px,6vw,88px);align-items:start}
+ol{list-style:none;counter-reset:s;margin-top:28px;display:grid;gap:26px}
+ol li{counter-increment:s;display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 18px}
+ol li::before{content:counter(s);grid-row:1/9;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:21px;background:var(--blue);color:#fff}
+ol h3{padding-top:10px}ol .btn{margin-top:14px;justify-self:start}
+.ask{background:var(--sky);border-radius:20px;padding:clamp(22px,3vw,34px)}
+.ask ul{margin:14px 0 0 20px;display:grid;gap:8px}.ask p{margin-top:14px}
+.say{display:flex;flex-wrap:wrap;gap:22px clamp(28px,5vw,72px);margin-top:26px}
+.say dt{font-size:16px}.say dd{font-size:clamp(20px,2.4vw,27px);font-weight:700}
+.say a{display:inline-block;padding-block:6px;text-underline-offset:5px;text-decoration-thickness:2px}
+footer{padding:22px max(5vw,18px,calc(50% - 560px)) 30px;font-size:15px}
+footer div{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;align-items:center}
+footer a{display:inline-flex;align-items:center;min-height:44px}
+@media(max-width:820px){.hero,.two{grid-template-columns:minmax(0,1fr)}.hero svg{max-height:380px}}
+@media(max-width:560px){.facts{grid-template-columns:minmax(0,1fr);gap:18px}.facts div{display:grid;grid-template-columns:104px minmax(0,1fr);align-items:center;gap:12px}.facts dd{margin:0}.go .btn{flex:1 1 100%;justify-content:center}.week{border-spacing:4px;margin-inline:-4px;width:calc(100% + 8px)}nav{gap:0 18px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
 </head><body>
-<header><img src="/icon-192.png" alt="Easy Maths logo"><h1>Easy Maths</h1><p>Maths coaching by Sonia Vij</p></header>
+<header class="band blue top"><div class="bar">
+<a class="brand" href="/about"><img src="/icon-192.png" alt="" width="44" height="44">Easy Maths</a>
+<nav aria-label="On this page"><a href="#timings">Timings</a><a href="#fees">Fees</a><a href="#join">How to join</a><a href="#contact">Contact</a></nav>
+</div>
+<div class="hero"><div>
+<h1>Maths coaching for Classes 8, 9 and 10</h1>
+<p>Easy Maths is taught by Sonia Vij, in small batches of only 10 students. It caters to students from all over the globe.</p>
+<div class="go"><a class="btn" href="https://wa.me/{{PHONE_DIGITS}}?text=Hello%20Easy%20Maths%2C%20I%20would%20like%20to%20know%20about%20maths%20classes%20for%20my%20child.">Message us on WhatsApp</a><a class="btn line" href="#timings">See batch timings</a></div>
+<p class="open">Registration for 2027-28 opens on <b>18 February 2027</b>.</p>
+</div>
+<svg viewBox="-126 -286 412 452" role="img" aria-labelledby="pic"><title id="pic">Pythagoras' theorem: the squares on the two short sides of a right-angled triangle, 9 and 16 tiles, add up to the 25 tiles on the longest side</title>
+<defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#10204b" stroke-opacity=".3" stroke-width="2"/></pattern></defs>
+<path d="M0-120 120-280 280-160 160 0Z" transform="translate(7 9)" fill="#10204b" opacity=".3"/><path d="M-120-120H0V0H-120ZM0 0H160V160H0Z" transform="translate(7 9)" fill="#10204b" opacity=".3"/>
+<g transform="matrix(.8 .6 .6 -.8 0 -120)"><path d="M0 0H200V200H0Z" fill="#fff"/><path d="M0 0H200V200H0Z" fill="url(#g)"/></g>
+<path d="M-120-120H0V0H-120Z" fill="#ffd43b"/><path d="M-120-120H0V0H-120Z" fill="url(#g)"/>
+<path d="M0 0H160V160H0Z" fill="#ff8a65"/><path d="M0 0H160V160H0Z" fill="url(#g)"/>
+<path d="M0 0V-120L160 0Z" fill="#10204b"/><path d="M0-18H18V0" fill="none" stroke="#fff" stroke-width="2.5"/>
+<g fill="#fff" font-size="21" font-weight="700"><text x="9" y="-52">3</text><text x="74" y="-9">4</text><text x="66" y="-42">5</text></g>
+<g fill="#10204b" font-size="46" font-weight="800" text-anchor="middle" stroke-width="12" stroke-linejoin="round" paint-order="stroke"><text x="-60" y="-44" stroke="#ffd43b">9</text><text x="80" y="96" stroke="#ff8a65">16</text><text x="140" y="-124" stroke="#fff">25</text></g>
+<text x="-120" y="-222" fill="#fff" font-size="27" font-weight="700">3² + 4² = 5²</text>
+</svg></div></header>
 <main>
-<section><h2>About us</h2><p>Easy Maths is a maths coaching class taught by Sonia Vij. It caters to students from all over the globe, for Classes 8 to 10.</p></section>
-<section><h2>Contact us</h2>
-<p>Phone and WhatsApp: <a href="tel:+{{PHONE_DIGITS}}">{{PHONE}}</a></p>
-<p>Email: <a href="mailto:{{EMAIL}}">{{EMAIL}}</a></p>
-<a class="btn" href="https://wa.me/{{PHONE_DIGITS}}">Message us on WhatsApp</a></section>
+<section class="band" aria-label="Easy Maths in numbers"><dl class="facts">
+<div><dt>10</dt><dd>students in a batch, and no more</dd></div>
+<div><dt>3</dt><dd>one-hour classes a week for every batch</dd></div>
+<div><dt>3</dt><dd>extra hours a week: one for tests, one for doubts and one backup class</dd></div>
+</dl></section>
+<section class="band top2" id="timings"><h2>Batch timings for 2027-28</h2>
+<p class="lead">Classes 9 and 10 each have two batches, so you can choose the days that suit you. All times are India time.</p>
+<table class="week"><thead><tr><th scope="col">Day</th><th scope="col">4-5 PM</th><th scope="col">5-6 PM</th><th scope="col">6-7 PM</th></tr></thead><tbody>
+<tr><th scope="row">Mon</th><td class="c9"><b>Class 9</b>Batch A</td><td class="c8"><b>Class 8</b></td><td class="c10"><b>Class 10</b>Batch A</td></tr>
+<tr><th scope="row">Tue</th><td class="c9"><b>Class 9</b>Batch B</td><td class="ex"><b>Tests</b></td><td class="c10"><b>Class 10</b>Batch B</td></tr>
+<tr><th scope="row">Wed</th><td class="c9"><b>Class 9</b>Batch A</td><td class="c8"><b>Class 8</b></td><td class="c10"><b>Class 10</b>Batch A</td></tr>
+<tr><th scope="row">Thu</th><td class="c9"><b>Class 9</b>Batch B</td><td class="ex"><b>Doubts</b></td><td class="c10"><b>Class 10</b>Batch B</td></tr>
+<tr><th scope="row">Fri</th><td class="c9"><b>Class 9</b>Batch A</td><td class="c8"><b>Class 8</b></td><td class="c10"><b>Class 10</b>Batch A</td></tr>
+<tr><th scope="row">Sat</th><td class="c9"><b>Class 9</b>Batch B</td><td class="ex"><b>Backup class</b></td><td class="c10"><b>Class 10</b>Batch B</td></tr>
+</tbody></table></section>
+<section class="band sun" id="fees"><h2>Fees for this year, 2026-27</h2>
+<p class="lead">Paying for the full year costs ₹3,000 to ₹4,000 less than paying every quarter, depending on the class.</p>
+<table class="fees"><thead><tr><th scope="col">Class</th><th scope="col">Quarterly</th><th scope="col">Half-yearly</th><th scope="col">Full year</th></tr></thead><tbody>
+<tr><th scope="row">Class 7</th><td>₹7,500</td><td>₹14,250</td><td>₹27,000</td></tr>
+<tr><th scope="row">Class 8</th><td>₹8,400</td><td>₹16,000</td><td>₹30,000</td></tr>
+<tr><th scope="row">Class 9</th><td>₹9,200</td><td>₹17,500</td><td>₹33,000</td></tr>
+<tr><th scope="row">Class 10</th><td>₹10,000</td><td>₹19,000</td><td>₹36,000</td></tr>
+</tbody></table>
+<p class="note"><b>Joining in 2027-28?</b> The fees for the new session haven't been announced yet and may be different.</p></section>
+<section class="band" id="join"><div class="two"><div><h2>How to join for 2027-28</h2>
+<ol>
+<li><h3>Join the waitlist now</h3><p>Send us your child's name and class on WhatsApp.</p><a class="btn" href="https://wa.me/{{PHONE_DIGITS}}?text=Hello%20Easy%20Maths%2C%20please%20add%20my%20child%20to%20the%20waitlist%20for%202027-28.%0AChild%27s%20name%3A%20%0AClass%3A%20">Join the waitlist</a></li>
+<li><h3>Register from 18 February 2027</h3><p>The registration fee is ₹2,000.</p></li>
+<li><h3>Get your start date and course fee</h3><p>The teacher will confirm both for the new session.</p></li>
+</ol></div>
+<aside class="ask"><h3>Please ask us about</h3>
+<ul><li>A demo class</li><li>Online or in-person classes</li><li>Joining this year's session midway</li><li>Class 7 for 2027-28, or any other class</li></ul>
+<p>Send a WhatsApp message and the teacher will confirm.</p></aside></div></section>
+<section class="band blue" id="contact"><h2>Talk to us</h2>
+<dl class="say"><div><dt>Phone and WhatsApp</dt><dd><a href="tel:+{{PHONE_DIGITS}}">{{PHONE}}</a></dd></div><div><dt>Email</dt><dd><a href="mailto:{{EMAIL}}">{{EMAIL}}</a></dd></div></dl>
+<div class="go"><a class="btn" href="https://wa.me/{{PHONE_DIGITS}}?text=Hello%20Easy%20Maths%2C%20I%20would%20like%20to%20know%20about%20maths%20classes%20for%20my%20child.">Message us on WhatsApp</a></div></section>
 </main>
-<footer>Easy Maths · <a href="/privacy">Privacy policy</a></footer>
+<footer><div><span>Easy Maths, maths coaching by Sonia Vij</span><a href="/privacy">Privacy policy</a></div></footer>
 </body></html>
