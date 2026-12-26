@@ -13,7 +13,7 @@ Free stack: Cloudflare Worker + D1 + cron, with OpenRouter for the AI. Cheap mod
 | **Agent** | Replies in the parent's language (English / Hindi / Hinglish), uses only your Settings facts; unknown/discount/special requests → hands off to you and pauses itself for that chat |
 | **Sales log** | Stage `new → interested → demo → joined / lost`, child, class, joining date, fee ₹; every change, payment, pause and handoff in the activity log |
 | **Auto follow-ups** | Quiet business leads get a nudge every N days (max M); stops on reply, join, lost or pause |
-| **Admin (phone-friendly)** | Installs on the phone from Chrome (Add to Home screen). Home (pipeline, revenue, need-you count), global **Pause / Turn on**, pause follow-ups, per-chat **Take over / Resume**, send as yourself, edit lead, Outbox, Settings (bot knowledge, Try the bot) |
+| **Admin (phone-friendly)** | Installs on the phone from Chrome (Add to Home screen). Home (pipeline, revenue, need-you count), **Leads** (all stages side by side on a computer, one at a time on a phone; move someone with one tap or by dragging, with Undo), global **Pause / Turn on**, pause follow-ups, per-chat **Take over / Resume**, send as yourself, edit lead, Outbox, Settings (bot knowledge, Try the bot) |
 
 ## Safety defaults
 - Bot starts **OFF**. It can't be enabled until every `[FILL IN]` in **Settings** has your real fees, timings and address, so it never guesses.
