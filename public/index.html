@@ -147,7 +147,7 @@ const V = {
        <div class="stat"><b>₹${(S.revenue || 0).toLocaleString("en-IN")}</b>Total fees of joined students</div></div>` +
       sw("bot_enabled", st.bot_enabled === "1", "Auto-reply bot", "Writes replies to parents", "Pause", "Turn on") +
       sw("auto_followups", st.auto_followups === "1", "Follow-ups", st.bot_enabled !== "1" ? "Stopped while the bot is paused" : `Reminds quiet parents every ${esc(st.followup_days)} days, at most ${esc(st.max_followups)} times`, "Pause", "Turn on") +
-      (S.wa ? sw("auto_send", st.auto_send === "1", "Automatic sending", "Connected: " + esc(S.wa) + (S.wa_until ? ", reconnect before " + day(S.wa_until) : ""), "Turn off", "Turn on")
+      (S.wa ? sw("auto_send", st.auto_send === "1", "Automatic sending", "Connected: " + esc(S.wa) + (S.wa_until ? (S.wa_test ? ", its key works until " : ", reconnect before ") + day(S.wa_until) : ""), "Turn off", "Turn on")
         : S.wa_broken ? "" : `<div class="card toggle"><span><b>Automatic sending</b><br><span class="meta">Not connected yet. For now, you send each reply yourself from the Outbox.</span></span><button onclick="location.href='/connect'">Connect</button></div>`) +
      `<h4>Leads</h4><div class="grid">${Object.entries(STAGES).map(([s, l]) => `<div class="stat click" onclick="localStorage.stage='${s}';go('leads')"><b>${n(s)}</b>${l} ›</div>`).join("")}</div>
       <p class="meta">Joined in the last 30 days: ${S.joined_30d}</p>`;
