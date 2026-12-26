@@ -23,9 +23,9 @@ const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-i
 const SAFE = { "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin" };
 
 // The phone number and email on the public pages come from the database (settings contact_phone, contact_email), not from the code.
-async function withContact(env, html) {
+async function withContact(env, html, origin) {
   const s = await settings(env), phone = s.contact_phone || "";
-  return html.replaceAll("{{PHONE_DIGITS}}", phone.replace(/\D/g, "")).replaceAll("{{PHONE}}", phone).replaceAll("{{EMAIL}}", s.contact_email || "");
+  return html.replaceAll("{{PHONE_DIGITS}}", phone.replace(/\D/g, "")).replaceAll("{{PHONE}}", phone).replaceAll("{{EMAIL}}", s.contact_email || "").replaceAll("{{ORIGIN}}", origin);
 }
 
 async function handleEvents(env, r) {
@@ -47,7 +47,7 @@ export default {
     const { pathname } = new URL(req.url);
     if (+(req.headers.get("content-length") || 0) > 4e6) return new Response("too large", { status: 413 }); // Meta sends at most 3 MB
     if (Object.hasOwn(PAGES, pathname))
-      return new Response(["/about", "/privacy"].includes(pathname) ? await withContact(env, PAGES[pathname]) : PAGES[pathname], { headers: { ...SAFE, ...(pathname === "/connect" ? {} : { "content-security-policy": CSP }), "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      return new Response(["/about", "/privacy"].includes(pathname) ? await withContact(env, PAGES[pathname], new URL(req.url).origin) : PAGES[pathname], { headers: { ...SAFE, ...(pathname === "/connect" ? {} : { "content-security-policy": CSP }), "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     if (Object.hasOwn(ICONS, pathname))
       return new Response(Uint8Array.from(atob(ICONS[pathname]), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" } });
     if (pathname === "/manifest.json")

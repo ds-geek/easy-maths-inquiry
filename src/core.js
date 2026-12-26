@@ -173,7 +173,7 @@ const field = (v) => {
 export async function respond(env, c, s, { hold = false, byAdmin = false, test = false } = {}) {
   // Only what the parent really saw counts as history: unsent drafts are left out.
   const { results: history } = await env.DB.prepare(
-    "SELECT id, direction, body FROM (SELECT * FROM messages WHERE contact_id=? AND body<>? AND status IN ('received','sent') ORDER BY id DESC LIMIT 20) ORDER BY id").bind(c.id, PRIVATE).all();
+    "SELECT id, direction, body, created_at >= datetime('now','-12 hours') AS recent FROM (SELECT * FROM messages WHERE contact_id=? AND body<>? AND status IN ('received','sent') ORDER BY id DESC LIMIT 20) ORDER BY id").bind(c.id, PRIVATE).all();
   if (!history.some((m) => m.direction === "in")) return { replied: false, error: "There is no message from them that the bot can answer." };
   if (!byAdmin && history.at(-1).direction === "out") { await flag(env, c.id); return { replied: false, reason: "already answered together with an earlier message" }; }
   if (!byAdmin && !hold) { // two bots answering each other would never stop
