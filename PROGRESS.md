@@ -65,6 +65,8 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 ## Log
 
 ### 29 December 2026
+- **Names, logo and search engines:** page titles now read "Page | Easy Maths". The logo is a yellow + and a white = on blue (`src/icons.js`), also for the installed admin app. The public page has a description, one official address (`canonical`), business details for search engines (JSON-LD), a picture for shared links (`/share.png`), `/robots.txt` and `/sitemap.xml`. The www and http addresses forward to https://easymathsbysonia.com.
+- **Meta's business details corrected:** address, phone number and website are filled in.
 - **The class's own web address: easymathsbysonia.com** (bought at GoDaddy; DNS moved to Cloudflare, free plan). It opens the business page at `/` and otherwise only `/about` and `/privacy`. The admin, `/connect` and Meta's webhook stay on the workers.dev address, so nothing changes in Meta's app settings. Two routes in `wrangler.toml` send the address to this Worker; they need the domain's proxied DNS records in Cloudflare, so don't delete those, even though they still name GoDaddy's servers.
 - **The domain is verified in the Meta business portfolio** (Settings > Domains). Meta checks the `facebook-domain-verification` tag in `public/about.html`; keep that tag.
 - **Publishing from GitHub:** the Worker is connected to this repo. A push to `main` publishes by itself (Cloudflare > Workers > easy-maths-inquiry > Deployments shows the result). Preview builds are off.
