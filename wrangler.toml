@@ -3,6 +3,14 @@ main = "src/index.js"
 compatibility_date = "2026-12-01"
 preview_urls = false # old versions must not stay reachable on their own addresses
 
+# The class's own web address. Routes (not custom domains) sit in front of the domain's proxied DNS records, so keep those records.
+# workers_dev keeps the admin, /connect and the Meta webhook on their present address.
+workers_dev = true
+routes = [
+  { pattern = "easymathsbysonia.com/*", zone_name = "easymathsbysonia.com" },
+  { pattern = "www.easymathsbysonia.com/*", zone_name = "easymathsbysonia.com" },
+]
+
 # Errors only, no record of visitors
 [observability]
 enabled = true
@@ -22,6 +30,7 @@ crons = ["30 4-13 * * *"]
 
 [vars]
 CLASS_NAME = "Easy Maths"
+PUBLIC_HOST = "easymathsbysonia.com,www.easymathsbysonia.com" # these addresses show only the public pages: / (same as /about) and /privacy
 CHANNEL = "auto"              # auto = WhatsApp API once connected and Automatic sending is on, else manual Outbox
 CLASSIFY_MODELS = "qwen/qwen3.7-flash,google/gemini-2.5-flash-lite"
 AGENT_MODELS = "deepseek/deepseek-v4-flash,google/gemini-2.5-flash-lite"

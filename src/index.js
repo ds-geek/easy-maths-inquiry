@@ -22,10 +22,22 @@ const ICONS = { "/icon-192.png": ICON_192, "/icon-512.png": ICON_512 };
 const CSP = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 const SAFE = { "x-content-type-options": "nosniff", "x-frame-options": "DENY", "referrer-policy": "strict-origin-when-cross-origin" };
 
-// The phone number and email on the public pages come from the database (settings contact_phone, contact_email), not from the code.
+// On the class's own web address (PUBLIC_HOST in wrangler.toml) only the public pages open: "/" is the business page, not the admin login.
+const publicPath = (p) => (p === "/" || p === "/index.html" ? "/about" : p);
+const isPublicHost = (env, host) => String(env.PUBLIC_HOST || "").toLowerCase().split(",").some((h) => h.trim() && h.trim() === host.toLowerCase());
+
+// The contact details on the public pages come from the database, not from the code: settings contact_phone, contact_email and,
+// for Meta's business verification, legal_name and business_address (exactly as on the registration certificate). Empty ones are not shown.
+const esc = (s) => String(s ?? "").trim().replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 async function withContact(env, html, origin) {
-  const s = await settings(env), phone = s.contact_phone || "";
-  return html.replaceAll("{{PHONE_DIGITS}}", phone.replace(/\D/g, "")).replaceAll("{{PHONE}}", phone).replaceAll("{{EMAIL}}", s.contact_email || "").replaceAll("{{ORIGIN}}", origin);
+  const s = await settings(env), phone = esc(s.contact_phone), legal = esc(s.legal_name), address = esc(s.business_address);
+  const row = (name, v) => (v ? `<div><dt>${name}</dt><dd>${v}</dd></div>` : "");
+  const fill = {
+    PHONE_DIGITS: String(s.contact_phone || "").replace(/\D/g, ""), PHONE: phone, EMAIL: esc(s.contact_email), ORIGIN: origin,
+    LEGAL_ROWS: row("Registered business name", legal) + row("Address", address),
+    LEGAL_LINE: legal || address ? `<span>${[legal, address].filter(Boolean).join(", ")}</span>` : "",
+  };
+  return html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (Object.hasOwn(fill, k) ? fill[k] : m));
 }
 
 async function handleEvents(env, r) {
@@ -44,10 +56,11 @@ async function handleEvents(env, r) {
 
 export default {
   async fetch(req, env, ctx) {
-    const { pathname } = new URL(req.url);
+    const url = new URL(req.url), publicOnly = isPublicHost(env, url.hostname), pathname = publicOnly ? publicPath(url.pathname) : url.pathname;
     if (+(req.headers.get("content-length") || 0) > 4e6) return new Response("too large", { status: 413 }); // Meta sends at most 3 MB
+    if (publicOnly && !["/about", "/privacy"].includes(pathname) && !Object.hasOwn(ICONS, pathname)) return new Response("not found", { status: 404 });
     if (Object.hasOwn(PAGES, pathname))
-      return new Response(["/about", "/privacy"].includes(pathname) ? await withContact(env, PAGES[pathname], new URL(req.url).origin) : PAGES[pathname], { headers: { ...SAFE, ...(pathname === "/connect" ? {} : { "content-security-policy": CSP }), "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
+      return new Response(["/about", "/privacy"].includes(pathname) ? await withContact(env, PAGES[pathname], url.origin) : PAGES[pathname], { headers: { ...SAFE, ...(pathname === "/connect" ? {} : { "content-security-policy": CSP }), "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });
     if (Object.hasOwn(ICONS, pathname))
       return new Response(Uint8Array.from(atob(ICONS[pathname]), (c) => c.charCodeAt(0)), { headers: { "content-type": "image/png", "cache-control": "public, max-age=604800" } });
     if (pathname === "/manifest.json")

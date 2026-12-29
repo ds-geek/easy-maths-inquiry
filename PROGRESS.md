@@ -12,11 +12,12 @@ For anyone picking this project up. Newest entry first. Updated after every roun
 | Bot | On. It writes a reply for every parent |
 | Sending | **Automatic, but only through Meta's free test number.** It can write only to phones approved in Meta. The class number is not connected, so parents still get no automatic replies |
 | WhatsApp connection (`/connect`) | The class number is not connected. See "Waiting for Meta" |
+| Public website | https://easymathsbysonia.com shows the business page. This is the website to give Meta |
 | Installing on a phone | Open the app in Chrome, then menu, Add to Home screen, Install |
 
 ## Waiting for Meta
 
-1. **Business verification** was sent again on 25 December 2026 and is in review. The first try was refused without a reason. Don't change the business name, address or phone number in Meta until it is decided.
+1. **Business verification** shows **Rejected** in Meta (seen on 29 December 2026), without a reason. A new try has been started there but not sent. At that time the business details in Meta had a placeholder website, only the country as address and no phone number. Before sending again: correct those details so that they match the registration certificate, and give the class's own website. Any later change to them means verifying again.
    A scheduled task in the Claude app on the owner's computer ("Easy Maths: daily Meta status email") reads the status in Chrome every morning and emails it. It only reads Meta, uses emails written in advance, and works only while that computer, the Claude app and Chrome are on and signed in. It also covers App Review once that has been sent.
 2. **Meta support answered on 25 December 2026** (written by Meta's AI agent, after it checked the account; it agrees with Meta's [error page](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/errors)):
    - Error 3441128 will block the connection as things are, because the app and the class number's WhatsApp account belong to the same business portfolio. Becoming a Tech Provider doesn't change that.
@@ -55,11 +56,18 @@ If this road fails, the other choices are a separate number for the bot (no app 
 
 ## How to publish a change
 
-With Node installed: `npm i`, then `npm run deploy` (needs a Cloudflare login for the account). Run `npm run db:init` first if `schema.sql` changed; it only adds what is missing. The secrets already in Cloudflare are kept.
+Push to `main`: Cloudflare publishes it by itself. Run `npm run db:init` by hand first if `schema.sql` changed.
+
+To publish from a computer instead, with Node installed: `npm i`, then `npm run deploy` (needs a Cloudflare login for the account). Run `npm run db:init` first if `schema.sql` changed; it only adds what is missing. The secrets already in Cloudflare are kept.
 
 After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templates` open, and that `/api/stats` answers 401 without a login.
 
 ## Log
+
+### 29 December 2026
+- **The class's own web address: easymathsbysonia.com** (bought at GoDaddy; DNS moved to Cloudflare, free plan). It opens the business page at `/` and otherwise only `/about` and `/privacy`. The admin, `/connect` and Meta's webhook stay on the workers.dev address, so nothing changes in Meta's app settings. Two routes in `wrangler.toml` send the address to this Worker; they need the domain's proxied DNS records in Cloudflare, so don't delete those, even though they still name GoDaddy's servers.
+- **Publishing from GitHub:** the Worker is connected to this repo. A push to `main` publishes by itself (Cloudflare > Workers > easy-maths-inquiry > Deployments shows the result). Preview builds are off.
+- **Registered name and address on the public pages:** they show once `legal_name` and `business_address` are saved in the `settings` table, exactly as on the certificate. Empty ones are not shown.
 
 ### 26 December 2026
 - **New public page (`/about`):** it now shows who teaches, the batch size, the 2027-28 timetable, this year's fees, how to join and WhatsApp buttons with a ready-made message. Everything comes from "What the bot knows"; what the teacher still has to confirm (demo class, online or in person, joining midway, other classes) is listed as "please ask us". "India time" on the timetable is an assumption. The page loads nothing from other sites. Checked at 340, 375, 768 and 1280 pixels wide.
