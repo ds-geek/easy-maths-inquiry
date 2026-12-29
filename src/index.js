@@ -42,6 +42,7 @@ async function withContact(env, html, origin, home) {
   return html.replace(/\{\{([A-Z_]+)\}\}/g, (m, k) => (Object.hasOwn(fill, k) ? fill[k] : m));
 }
 
+const GOOGLE_FILE = "/google92ff94c32b1372cd.html"; // proves to Google Search Console that the site is ours; keep it
 const text = (body, type) => new Response(body, { headers: { ...SAFE, "content-type": `${type}; charset=utf-8`, "cache-control": "public, max-age=86400" } });
 
 async function handleEvents(env, r) {
@@ -65,6 +66,7 @@ export default {
     if (publicOnly) {
       const site = siteOf(env, url.origin), main = new URL(site).host;
       if (url.protocol === "http:" || url.host !== main) return Response.redirect(site + url.pathname + url.search, 301); // one secure address, without www
+      if (pathname === GOOGLE_FILE) return text(`google-site-verification: ${GOOGLE_FILE.slice(1)}`, "text/html");
       if (pathname === "/robots.txt") return text(`User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`, "text/plain");
       if (pathname === "/sitemap.xml") return text(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${site}/</loc></url><url><loc>${site}/privacy</loc></url></urlset>\n`, "application/xml");
     }
