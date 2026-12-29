@@ -58,6 +58,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url), publicOnly = isPublicHost(env, url.hostname), pathname = publicOnly ? publicPath(url.pathname) : url.pathname;
     if (+(req.headers.get("content-length") || 0) > 4e6) return new Response("too large", { status: 413 }); // Meta sends at most 3 MB
+    if (publicOnly && url.protocol === "http:") { url.protocol = "https:"; return Response.redirect(url.href, 301); } // Meta asks for a secure website
     if (publicOnly && !["/about", "/privacy"].includes(pathname) && !Object.hasOwn(ICONS, pathname)) return new Response("not found", { status: 404 });
     if (Object.hasOwn(PAGES, pathname))
       return new Response(["/about", "/privacy"].includes(pathname) ? await withContact(env, PAGES[pathname], url.origin) : PAGES[pathname], { headers: { ...SAFE, ...(pathname === "/connect" ? {} : { "content-security-policy": CSP }), "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" } });

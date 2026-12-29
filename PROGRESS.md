@@ -66,6 +66,7 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 
 ### 29 December 2026
 - **The class's own web address: easymathsbysonia.com** (bought at GoDaddy; DNS moved to Cloudflare, free plan). It opens the business page at `/` and otherwise only `/about` and `/privacy`. The admin, `/connect` and Meta's webhook stay on the workers.dev address, so nothing changes in Meta's app settings. Two routes in `wrangler.toml` send the address to this Worker; they need the domain's proxied DNS records in Cloudflare, so don't delete those, even though they still name GoDaddy's servers.
+- **Domain added to the Meta business portfolio.** Meta checks the `facebook-domain-verification` tag in `public/about.html`; keep that tag.
 - **Publishing from GitHub:** the Worker is connected to this repo. A push to `main` publishes by itself (Cloudflare > Workers > easy-maths-inquiry > Deployments shows the result). Preview builds are off.
 - **Registered name and address on the public pages:** they show once `legal_name` and `business_address` are saved in the `settings` table, exactly as on the certificate. Empty ones are not shown.
 
