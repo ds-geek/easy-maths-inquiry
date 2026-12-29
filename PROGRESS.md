@@ -17,7 +17,7 @@ For anyone picking this project up. Newest entry first. Updated after every roun
 
 ## Waiting for Meta
 
-1. **Business verification** shows **Rejected** in Meta (seen on 29 December 2026), without a reason. A new try has been started there but not sent. At that time the business details in Meta had a placeholder website, only the country as address and no phone number. Before sending again: correct those details so that they match the registration certificate, and give the class's own website. Any later change to them means verifying again.
+1. **Business verification** shows **Rejected** in Meta (seen on 29 December 2026), without a reason. A new try has been started there but not sent: it still needs the registration number, the registered address and the certificate. At that time the business details in Meta had a placeholder website, only the country as address and no phone number. Before sending again: correct those details so that they match the registration certificate, and give the class's own website. Any later change to them means verifying again.
    A scheduled task in the Claude app on the owner's computer ("Easy Maths: daily Meta status email") reads the status in Chrome every morning and emails it. It only reads Meta, uses emails written in advance, and works only while that computer, the Claude app and Chrome are on and signed in. It also covers App Review once that has been sent.
 2. **Meta support answered on 25 December 2026** (written by Meta's AI agent, after it checked the account; it agrees with Meta's [error page](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/errors)):
    - Error 3441128 will block the connection as things are, because the app and the class number's WhatsApp account belong to the same business portfolio. Becoming a Tech Provider doesn't change that.
@@ -66,7 +66,7 @@ After publishing, check that `/`, `/about`, `/privacy`, `/connect` and `/templat
 
 ### 29 December 2026
 - **The class's own web address: easymathsbysonia.com** (bought at GoDaddy; DNS moved to Cloudflare, free plan). It opens the business page at `/` and otherwise only `/about` and `/privacy`. The admin, `/connect` and Meta's webhook stay on the workers.dev address, so nothing changes in Meta's app settings. Two routes in `wrangler.toml` send the address to this Worker; they need the domain's proxied DNS records in Cloudflare, so don't delete those, even though they still name GoDaddy's servers.
-- **Domain added to the Meta business portfolio.** Meta checks the `facebook-domain-verification` tag in `public/about.html`; keep that tag.
+- **The domain is verified in the Meta business portfolio** (Settings > Domains). Meta checks the `facebook-domain-verification` tag in `public/about.html`; keep that tag.
 - **Publishing from GitHub:** the Worker is connected to this repo. A push to `main` publishes by itself (Cloudflare > Workers > easy-maths-inquiry > Deployments shows the result). Preview builds are off.
 - **Registered name and address on the public pages:** they show once `legal_name` and `business_address` are saved in the `settings` table, exactly as on the certificate. Empty ones are not shown.
 
